@@ -202,4 +202,869 @@
       width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid var(--pink-outline);
       background: var(--primary-soft); font-size: 0.64rem; font-weight: 700;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
+      .h-dot.on { background: var(--primary); color: #fff; }
+.week-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.day-card {
+background: var(--glass); backdrop-filter: blur(12px); border: 2px solid var(--pink-outline);
+border-radius: 22px; padding: 12px; min-height: 142px; display: flex; flex-direction: column; cursor: pointer;
+}
+.bento { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px; margin-bottom: 10px; }
+.donut {
+width: 68px; height: 68px; border-radius: 50%; margin: 6px auto;
+background: conic-gradient(var(--mint) var(--pct, 75%), #ECE8EA 0);
+display: flex; align-items: center; justify-content: center;
+}
+.donut-inner { width: 42px; height: 42px; border-radius: 50%; background: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.toggle-row {
+display: flex; align-items: center; justify-content: space-between;
+padding: 8px 10px; background: #fff; border: 1.5px solid var(--pink-outline);
+border-radius: 14px; margin-bottom: 6px; font-size: 0.82rem; font-weight: 700;
+}
+.switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; inset: 0; background-color: #E5D5DA; transition: .25s; border-radius: 999px; }
+.slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .25s; border-radius: 50%; }
+input:checked + .slider { background-color: var(--primary); }
+input:checked + .slider:before { transform: translateX(18px); }
+nav {
+position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255, 255, 255, 0.96);
+backdrop-filter: blur(12px); display: flex; justify-content: space-around;
+padding: 8px 2px 12px; z-index: 100; border-top: 1.5px solid var(--pink-outline);
+}
+.nav-btn {
+background: none; border: none; font-family: inherit; font-size: 0.64rem; font-weight: 700;
+color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+}
+.nav-btn span { font-size: 1.12rem; }
+.nav-btn.active { color: var(--primary); }
+.tab { display: none; }
+.tab.active { display: block; }
+.modal-bg {
+display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-bg.open { display: flex; }
+.modal-box { background: #fff; border: 2px solid var(--pink-outline); border-radius: 24px; padding: 16px; width: 100%; max-width: 370px; }
+
+
+Date
+
+Goals For Today ✏️
++ Goal
+
+
+Daily Timetable ✏️
+
+
+
+
+
+🎙️
++ Block
+
+
+Meals & Snacks ✏️
++ Slot
+
+
+Water Tracker ✏️
+
+0/5
+-
++
+
+
+
+Daily Mindset & Gratitude ✏️
++ Line
+
+
+
+🎙️
+
+
+Mood Tracker ✏️
+
+Low
+	Meh	Okay	Good	Great
+
+Table 1Export to Sheets
+Focus Timer ⏱️25m Focus
+
+25:00
+
+Start
+25m
+5m
+↻
+
+
+Reminders & Alarm Sync ⏰
+
+
+
+🎙️
++
+
+
+💌 Share Today's Wins
+Hadith of the Day (40 An-Nawawi) ✨
+
+↺
+Next ↻
+
+
+Salah & Sunnah Prayers 🕌
++ Prayer
+
+
+📍 Tap to fetch local times
+📍 Use My Location
+
+
+Sadaqah & Akhirah Deeds 🤍
+0 deeds
+“Your smiling in the face of your brother is charity, and a good word is charity.”
+😊 Smiled
+💬 Kind Words
+🤝 Helped
+🍲 Shared Food
+🤲 Dua for Others
+
+
+
+🎙️
+
++ Give
+
+
+Tahajjud & My Duas 🌙
+
+
+
+Prayed Tahajjud Tonight
+
+
+⏰
+
+My Personal Duas
+
+
+🎙️
++ Dua
+
+
+Dhikr / Tasbih Counter 📿Reset
+
+SubhanAllah (سبحان الله)
+Alhamdulillah (الحمد لله)
+Allahu Akbar (الله أكبر)
+Astaghfirullah (أستغفر الله)
+Salawat (اللهم صل على محمد)
+
+
+0
+TAP
+
+Deen Goals 🤲
+
+
++ Goal
+
+
+Quran & Fasting Tracker 📖
+
+
+
+
+
+
+
+🌙 Ramadan
+✨ Sunnah
+
+
+Ramadan Fast
+Monday / Thursday
+White Days (13-15)
+Shawwal (6 Days)
+
++ Log
+
+
+Qibla Compass 🧭--°
+
+🧭 Activate Live Phone Compass
+Workout Tracker ✏️
+
+
+
+🎙️
+
++
+
+
+Mindfulness & Emotion Check-In ✏️
+
+
+
+
+🎙️
+
++ Save Emotion Check-In
+
+Skincare Routine ✏️
+
+
+☀️ AM🌙 PM
+
++
+
+
+Weekly Habit Streaks ✨M T W T F S S
+
+
++
+
+
+Period & Health Tracker 🌸Day 1
+
+
+
+
+
+
+
+
+
+
+Tap card to add tasks or ✏️ to rename
++ Day Slot
+
+Total Balance
+£2,450.00
+
+- Spend
++ Save
+
+
+
+Monthly Budget
+75%
+£750 left
+
+
+
+
+Bank Sync & Activity 🏦
+📥 Bank CSV
+Gallery Backdrop & Connected Apps 🔗
+
+🖼️ Photo Gallery Backdrop
+Upload
+Flower
+
+
+
+
+
+
+
++ App
+
+Theme, Name & Custom Cards 🌸
+
+
+
+
+🌸 Pink Flower
+🍵 Matcha
+🪻 Lavender
+
+
+
++ Card
+
+
+⬇️ Save Backup
+⬆️ Restore
+Tasks
+
+Rename ✏️
+Delete
+
+
+
+
+🎙️
++
+
+
+Done ✨
+
+Log Entry
+
+SaveCancel
+
+🌸Daily
+🕌Deen
+🧘‍♀️Wellness
+🌷Week
+🐷Budget
+🔗Sync
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const MOODS = ['Low', 'Meh', 'Okay', 'Good', 'Great'];
+const EMOTIONS = ['🕊️ Peaceful', '💗 Grateful', '✨ Hopeful', '🌊 Overwhelmed', '☁️ Anxious', '🧸 Tired'];
+const SYMPTOMS = ['Cramps', 'Fatigue', 'Bloating', 'Headache', 'Cravings', 'Clear Skin'];
+const GOAL_HINTS = ['Walk 10k steps', 'Drink water', 'Add goal...'];
+const NAWAWI_40 = [
+{ num: 1, text: '“Actions are judged by intentions, and every person will get the reward according to what they have intended.”', ref: 'Hadith 1 — 40 Hadith An-Nawawi (Bukhari & Muslim)' },
+{ num: 6, text: '“Truly in the body there is a morsel of flesh which, if it be whole, all the body is whole, and which, if it be diseased, all of it is diseased. Truly it is the heart.”', ref: 'Hadith 6 — 40 Hadith An-Nawawi (Bukhari & Muslim)' },
+{ num: 12, text: '“Part of the perfection of one’s Islam is leaving that which does not concern him.”', ref: 'Hadith 12 — 40 Hadith An-Nawawi (Tirmidhi)' },
+{ num: 13, text: '“None of you truly believes until he loves for his brother what he loves for himself.”', ref: 'Hadith 13 — 40 Hadith An-Nawawi (Bukhari & Muslim)' },
+{ num: 15, text: '“Whoever believes in Allah and the Last Day, let him speak good or remain silent.”', ref: 'Hadith 15 — 40 Hadith An-Nawawi (Bukhari & Muslim)' },
+{ num: 16, text: '“A man said to the Prophet ﷺ: ‘Counsel me.’ He said: ‘Do not become angry.’”', ref: 'Hadith 16 — 40 Hadith An-Nawawi (Bukhari)' },
+{ num: 18, text: '“Have taqwa of Allah wherever you may be, and follow up a bad deed with a good deed which will wipe it out, and behave well towards the people.”', ref: 'Hadith 18 — 40 Hadith An-Nawawi (Tirmidhi)' },
+{ num: 19, text: '“Be mindful of Allah, and Allah will protect you. Be mindful of Allah, and you will find Him in front of you.”', ref: 'Hadith 19 — 40 Hadith An-Nawawi (Tirmidhi)' },
+{ num: 25, text: '“Every joint of a person must perform a charity each day that the sun rises: to act justly between two people is a charity, and a good word is a charity.”', ref: 'Hadith 25 — 40 Hadith An-Nawawi (Bukhari & Muslim)' },
+{ num: 27, text: '“Righteousness is good character, and sin is that which wavers in your heart.”', ref: 'Hadith 27 — 40 Hadith An-Nawawi (Muslim)' },
+{ num: 40, text: '“Be in this world as though you were a stranger or a wayfarer.”', ref: 'Hadith 40 — 40 Hadith An-Nawawi (Bukhari)' }
+];
+const INTEGRATIONS = [
+{ key: 'gmail', label: '📧 Gmail' },
+{ key: 'hotmail', label: '📨 Hotmail / Outlook' },
+{ key: 'calendar', label: '📅 Phone Calendar & ⏰ Alarm' },
+{ key: 'banking', label: '🏦 Mobile Banking (CSV)' },
+{ key: 'health', label: '🩺 Health App Sync' },
+{ key: 'chatgpt', label: '🤖 ChatGPT AI Coach' },
+{ key: 'linkedin', label: '💼 LinkedIn Share' }
+];
+const KEY = 'productive_github_v2';
+const TODAY_STR = new Date().toISOString().slice(0, 10);
+let state = JSON.parse(localStorage.getItem(KEY)) || {
+lastOpenedDate: TODAY_STR,
+appName: '',
+theme: 'pink', currency: '£',
+customBackdrop: null,
+labels: {
+goalsTitle: 'Goals For Today',
+timetableTitle: 'Daily Timetable',
+mealsTitle: 'Meals & Snacks',
+waterTitle: 'Water Tracker',
+mindsetTitle: 'Daily Mindset & Gratitude',
+moodTitle: 'Mood Tracker',
+mindfulTitle: 'Mindfulness & Emotion Check-In',
+skinTitle: 'Skincare Routine',
+workTitle: 'Workout Tracker'
+},
+connectedApps: { gmail: true, hotmail: false, calendar: true, banking: true, health: false, chatgpt: true, linkedin: false },
+customAppLinks: [],
+starGoals: [
+{ text: '', done: false },
+{ text: '', done: false },
+{ text: '', done: false }
+],
+timetable: [],
+mealsList: [
+{ id: 1, label: 'Breakfast', value: '' },
+{ id: 2, label: 'Lunch', value: '' },
+{ id: 3, label: 'Dinner', value: '' },
+{ id: 4, label: 'Snack', value: '' }
+],
+water: 0, waterGoal: 5,
+mindset: '', gratitude: ['', '', ''], mood: 'Good',
+reminders: [],
+customSections: [],
+hadithIdx: 0, locationText: '', qiblaBearing: null,
+deenGoals: [],
+salah: [
+{ id: 1, name: 'Fajr', time: '06:15', done: false, sunnah: false, custom: false },
+{ id: 2, name: 'Dhuhr', time: '12:15', done: false, sunnah: false, custom: false },
+{ id: 3, name: 'Asr', time: '14:00', done: false, sunnah: false, custom: false },
+{ id: 4, name: 'Maghrib', time: '16:00', done: false, sunnah: false, custom: false },
+{ id: 5, name: 'Isha', time: '17:45', done: false, sunnah: false, custom: false }
+],
+sadaqah: [],
+tahajjud: { time: '04:30', done: false },
+duas: [],
+dhikr: { phrase: 'SubhanAllah (سبحان الله)', count: 0 },
+quran: { surah: '', juz: 0 },
+fasts: [],
+mindfulness: { emotion: '🕊️ Peaceful', note: '', history: [] },
+habits: [{ id: 1, name: '2L Water 💧', days: [false, false, false, false, false, false, false] }],
+skincare: [{ id: 1, time: 'AM', step: 'Cleanser & SPF 50', done: false }],
+workouts: [],
+period: { start: TODAY_STR, length: 28, symptoms: [] },
+health: { sleep: '', steps: '', notes: '' },
+weekSlots: [
+{ key: 'mon', label: 'Mon', tasks: [] },
+{ key: 'tue', label: 'Tue', tasks: [] },
+{ key: 'wed', label: 'Wed', tasks: [] },
+{ key: 'thu', label: 'Thu', tasks: [] },
+{ key: 'fri', label: 'Fri', tasks: [] },
+{ key: 'wknd', label: 'Sat & Sun', tasks: [] }
+],
+finance: { balance: 2450, monthlyBudget: 1000, savingsCurrent: 1200, savingsTarget: 2000, transactions: [] }
+};
+if (state.lastOpenedDate !== TODAY_STR) {
+state.lastOpenedDate = TODAY_STR;
+state.water = 0;
+state.mealsList.forEach(m => m.value = '');
+state.salah.forEach(s => { s.done = false; s.sunnah = false; });
+state.tahajjud.done = false;
+state.skincare.forEach(s => s.done = false);
+const unfinished = state.starGoals.filter(g => !g.done && g.text.trim() !== '');
+while (unfinished.length < 3) unfinished.push({ text: '', done: false });
+state.starGoals = unfinished;
+localStorage.setItem(KEY, JSON.stringify(state));
+}
+let activeSlotIdx = 0, txType = 'expense', deviceHeading = 0;
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+setTheme(state.theme, false);
+function setTheme(t, persist = true) {
+state.theme = t;
+document.documentElement.setAttribute('data-theme', t === 'pink' ? '' : t);
+if (persist) save();
+}
+function updateBanner(val) {
+state.appName = val;
+document.getElementById('bannerNameInput').value = val;
+document.getElementById('customAppName').value = val;
+localStorage.setItem(KEY, JSON.stringify(state));
+}
+function switchTab(name, btn) {
+document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+document.getElementById('tab-' + name).classList.add('active');
+btn.classList.add('active');
+}
+function renameLabel(key) {
+const next = prompt('Rename this section subtopic:', state.labels[key] || '');
+if (next && next.trim()) { state.labels[key] = next.trim(); save(); }
+}
+function renameMealTag(id) {
+const m = state.mealsList.find(x => x.id === id);
+if (!m) return;
+const next = prompt('Rename meal subtopic (e.g., Snack, Pre-Workout, Suhoor):', m.label);
+if (next && next.trim()) { m.label = next.trim(); save(); }
+}
+function addWeekSlotCard() {
+const name = prompt('New weekly slot title (e.g., Weekend Reset, Work Projects):');
+if (name && name.trim()) {
+state.weekSlots.push({ key: 'w_' + Date.now(), label: name.trim(), tasks: [] });
+save();
+}
+}
+function openDayModal(idx) {
+activeSlotIdx = idx;
+document.getElementById('modalDayTitle').textContent = state.weekSlots[idx].label + ' 🌸';
+document.getElementById('dayModal').classList.add('open');
+renderModalTasks();
+}
+function closeModal() { document.getElementById('dayModal').classList.remove('open'); }
+function renameActiveDaySlot() {
+const cur = state.weekSlots[activeSlotIdx].label;
+const next = prompt('Rename this weekly slot:', cur);
+if (next && next.trim()) {
+state.weekSlots[activeSlotIdx].label = next.trim();
+document.getElementById('modalDayTitle').textContent = next.trim() + ' 🌸';
+save();
+}
+}
+function deleteActiveDaySlot() {
+if (state.weekSlots.length <= 1) return;
+state.weekSlots.splice(activeSlotIdx, 1);
+closeModal();
+save();
+}
+function renameWeekSlotInline(e, idx) {
+e.stopPropagation();
+const cur = state.weekSlots[idx].label;
+const next = prompt('Rename this weekly slot:', cur);
+if (next && next.trim()) { state.weekSlots[idx].label = next.trim(); save(); }
+}
+function addDayTask() {
+const inp = document.getElementById('modalTaskInput');
+if (!inp.value.trim()) return;
+state.weekSlots[activeSlotIdx].tasks.push({ id: Date.now(), text: inp.value.trim(), done: false });
+inp.value = ''; save(); renderModalTasks();
+}
+function editDayTaskText(taskId, val) {
+const t = state.weekSlots[activeSlotIdx].tasks.find(x => x.id === taskId);
+if (t) t.text = val;
+localStorage.setItem(KEY, JSON.stringify(state));
+renderWeekGridOnly();
+}
+function toggleDayTask(taskId) {
+const t = state.weekSlots[activeSlotIdx].tasks.find(x => x.id === taskId);
+if (t) t.done = !t.done;
+save(); renderModalTasks();
+}
+function deleteDayTask(taskId) {
+state.weekSlots[activeSlotIdx].tasks = state.weekSlots[activeSlotIdx].tasks.filter(x => x.id !== taskId);
+save(); renderModalTasks();
+}
+function renderModalTasks() {
+const tasks = state.weekSlots[activeSlotIdx]?.tasks || [];
+document.getElementById('modalTaskList').innerHTML = tasks.map(t =>  <div class="rem-row"> <div class="circle-box" style="cursor:pointer;${t.done ? 'background:var(--primary);' : ''}" onclick="toggleDayTask(${t.id})">${t.done ? '✓' : ''}</div> <input type="text" class="meal-inp" style="${t.done ? 'text-decoration:line-through;opacity:0.6;' : ''}" value="${t.text}" oninput="editDayTaskText(${t.id}, this.value)"> <button class="btn-soft" onclick="deleteDayTask(${t.id})">×</button> </div>).join('');
+}
+function renderWeekGridOnly() {
+document.getElementById('weekGrid').innerHTML = state.weekSlots.map((slot, idx) => <div class="day-card" onclick="openDayModal(${idx})"> <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:0.84rem;margin-bottom:6px;"> <span onclick="renameWeekSlotInline(event, ${idx})" title="Tap to rename slot">${slot.label} ✏️</span> <span style="color:var(--primary);">${slot.tasks.filter(t => !t.done).length}</span> </div> ${slot.tasks.slice(0, 4).map(t =>${t.done ? '✓' : '○'} ${t.text}).join('') || '<div style="font-size:0.72rem;color:var(--muted);">Tap to add...</div>'} </div>).join('');
+}
+function logSunnahSadaqah(act) {
+const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+state.sadaqah.unshift({ id: Date.now(), date, text: act, amount: 0 });
+save();
+}
+function logMoneySadaqah() {
+const cause = document.getElementById('sadCause').value.trim();
+const amount = parseFloat(document.getElementById('sadAmount').value) || 0;
+if (!cause && amount <= 0) return;
+const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+state.sadaqah.unshift({ id: Date.now(), date, text: cause || 'Financial Charity', amount });
+document.getElementById('sadCause').value = '';
+document.getElementById('sadAmount').value = '';
+save();
+}
+function deleteSadaqah(id) { state.sadaqah = state.sadaqah.filter(x => x.id !== id); save(); }
+function addTimetableBlock() {
+const start = document.getElementById('ttStart').value;
+const end = document.getElementById
+('ttEnd').value;
+const task = document.getElementById('ttTask').value.trim();
+if (!start || !task) return;
+state.timetable.push({ id: Date.now(), start, end, task });
+state.timetable.sort((a, b) => a.start.localeCompare(b.start));
+document.getElementById('ttTask').value = '';
+save();
+}
+function deleteTimetableBlock(id) { state.timetable = state.timetable.filter(x => x.id !== id); save(); }
+function uploadGalleryBackdrop(e) {
+const f = e.target.files[0]; if (!f) return;
+const r = new FileReader();
+r.onload = ev => { state.customBackdrop = ev.target.result; save(); };
+r.readAsDataURL(f);
+}
+function resetBackdrop() { state.customBackdrop = null; save(); }
+function toggleAppIntegration(k, checked) { state.connectedApps[k] = checked; save(); }
+function addCustomAppLink() {
+const name = document.getElementById('customAppTitle').value.trim();
+const url = document.getElementById('customAppUrl').value.trim();
+if (!name || !url) return;
+state.customAppLinks.push({ id: Date.now(), name, url: url.startsWith('http') ? url : 'https://' + url });
+document.getElementById('customAppTitle').value = '';
+document.getElementById('customAppUrl').value = '';
+save();
+}
+function syncWithApp(type) {
+const title = state.appName || 'My Planner';
+const goals = state.starGoals.filter(g => g.text).map(g => ${g.done ? '✓' : '○'} ${g.text}).join('\n') || 'No goals yet';
+const summary = ${title} Plan:\n\nGoals:\n${goals}\n\nMindset: ${state.mindset || 'Focused'};
+if (type === 'gmail') window.open(https://google.com{encodeURIComponent(title + ' Plan')}&body=${encodeURIComponent(summary)}, '_blank');
+else if (type === 'hotmail') window.open(https://live.com{encodeURIComponent(title + ' Plan')}&body=${encodeURIComponent(summary)}, '_blank');
+else if (type === 'calendar') downloadICS('09:00', title + ' Daily Check-In');
+else if (type === 'chatgpt') {
+const promptTxt = Help me organize my day around these goals:\n${goals}\nMy mood is ${state.mindset || state.mood}.;
+if (navigator.clipboard) navigator.clipboard.writeText(promptTxt).catch(() => {});
+alert('Copied your daily prompt! Paste it into ChatGPT ✨');
+window.open('chatgpt.com', '_blank');
+} else if (type === 'linkedin') {
+const post = Reflecting on my weekly goals & daily consistency ✨\n\n${goals};
+if (navigator.clipboard) navigator.clipboard.writeText(post).catch(() => {});
+alert('Copied LinkedIn post to clipboard! 💼');
+window.open('linkedin.com', '_blank');
+}
+}
+function addStarGoal() { state.starGoals.push({ text: '', done: false }); save(); }
+function deleteStarGoal(i) { if (state.starGoals.length > 1) { state.starGoals.splice(i, 1); save(); } }
+function toggleStar(i) { state.starGoals[i].done = !state.starGoals[i].done; save(); }
+function updateStarText(i, v) { state.starGoals[i].text = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function addMealSlot() {
+const label = prompt('New meal subtopic (e.g., Snack, Post-Workout, Suhoor):');
+if (label && label.trim()) { state.mealsList.push({ id: Date.now(), label: label.trim(), value: '' }); save(); }
+}
+function updateMealSlot(id, v) { const m = state.mealsList.find(x => x.id === id); if (m) m.value = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function deleteMealSlot(id) { if (state.mealsList.length > 1) { state.mealsList = state.mealsList.filter(x => x.id !== id); save(); } }
+function changeWaterGoal(d) { state.waterGoal = Math.max(1, Math.min(12, state.waterGoal + d)); if (state.water > state.waterGoal) state.water = state.waterGoal; save(); }
+function setWater(c) { state.water = state.water === c ? c - 1 : c; save(); }
+function addGratitudeSlot() { state.gratitude.push(''); save(); }
+function deleteGratitudeSlot(i) { if (state.gratitude.length > 1) { state.gratitude.splice(i, 1); save(); } }
+function updateGratitude(i, v) { state.gratitude[i] = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function updateTextField(f, v) { state[f] = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function setMood(m) { state.mood = m; save(); }
+function addPrayerSlot() {
+const name = prompt('Prayer name (e.g., Duha, Witr):');
+if (name && name.trim()) { state.salah.push({ id: Date.now(), name: name.trim(), time: '10:00', done: false, sunnah: false, custom: true }); save(); }
+}
+function deletePrayerSlot(i) { state.salah.splice(i, 1); save(); }
+function createCustomSection() {
+const title = document.getElementById('newSecTitle').value.trim();
+if (!title) return;
+state.customSections.push({ id: Date.now(), title, items: [] });
+document.getElementById('newSecTitle').value = ''; save();
+}
+function addCustomItem(secId) {
+const inp = document.getElementById('cInp_' + secId);
+if (!inp || !inp.value.trim()) return;
+const sec = state.customSections.find(s => s.id === secId);
+if (sec) sec.items.push({ id: Date.now(), text: inp.value.trim(), done: false });
+inp.value = ''; save();
+}
+function toggleCustomItem(secId, itemId) {
+const it = state.customSections.find(s => s.id === secId)?.items.find(x => x.id === itemId);
+if (it) it.done = !it.done; save();
+}
+function deleteCustomItem(secId, itemId) {
+const sec = state.customSections.find(s => s.id === secId);
+if (sec) sec.items = sec.items.filter(x => x.id !== itemId);
+save();
+}
+function deleteCustomSection(secId) { state.customSections = state.customSections.filter(s => s.id !== secId); save(); }
+function shareTodaysWins() {
+const title = state.appName || 'Productive 🌸';
+const done = state.starGoals.filter(g => g.done && g.text).length;
+const total = state.starGoals.filter(g => g.text).length;
+const text = 🌸 ${title}:\n✨ Goals: ${done}/${total}\n💧 Water: ${state.water}/${state.waterGoal}\n🕌 Salah: ${state.salah.filter(s => s.done).length}/${state.salah.length}\n🤍 Sadaqah: ${state.sadaqah.length} deeds;
+if (navigator.share) navigator.share({ title, text }).catch(() => {});
+else { navigator.clipboard.writeText(text); alert('Copied daily wins! 💌\n\n' + text); }
+}
+function dictateToField(inputId, btnEl, cb) {
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRec) { alert('Voice dictation works in Safari or Chrome.'); return; }
+const rec = new SpeechRec(); rec.lang = 'en-GB'; btnEl.classList.add('listening');
+rec.onresult = e => {
+const el = document.getElementById(inputId);
+el.value = el.value ? el.value + ' ' + e.results[0][0].transcript : e.results[0][0].transcript;
+if (cb) cb(el.value);
+};
+rec.onend = () => btnEl.classList.remove('listening');
+rec.start();
+}
+let pomoSeconds = 25 * 60, pomoTotal = 25 * 60, pomoTimer = null;
+function updatePomoUI() {
+document.getElementById('pomoDisplay').textContent = ${String(Math.floor(pomoSeconds / 60)).padStart(2, '0')}:${String(pomoSeconds % 60).padStart(2, '0')};
+}
+function togglePomo() {
+const btn = document.getElementById('pomoStartBtn');
+if (pomoTimer) { clearInterval(pomoTimer); pomoTimer = null; btn.textContent = 'Start'; }
+else {
+btn.textContent = 'Pause';
+pomoTimer = setInterval(() => {
+if (pomoSeconds > 0) { pomoSeconds--; updatePomoUI(); }
+else { clearInterval(pomoTimer); pomoTimer = null; btn.textContent = 'Start'; alert('✨ Focus session complete!'); }
+}, 1000);
+}
+}
+function setPomoMode(m, lbl) { clearInterval(pomoTimer); pomoTimer = null; document.getElementById('pomoStartBtn').textContent = 'Start'; pomoSeconds = m * 60; pomoTotal = m * 60; document.getElementById('pomoModeLabel').textContent = lbl; updatePomoUI(); }
+function resetPomo() { clearInterval(pomoTimer); pomoTimer = null; document.getElementById('pomoStartBtn').textContent = 'Start'; pomoSeconds = pomoTotal; updatePomoUI(); }
+function calculateQiblaBearing(lat, lon) {
+const kLat = 21.4225 * Math.PI / 180, kLon = 39.8262 * Math.PI / 180;
+const uLat = lat * Math.PI / 180, uLon = lon * Math.PI / 180;
+const y = Math.sin(kLon - uLon);
+const x = Math.cos(uLat) * Math.tan(kLat) - Math.sin(uLat) * Math.cos(kLon - uLon);
+return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
+}
+function detectSalahAndQibla() {
+if (!navigator.geolocation) return;
+document.getElementById('locLabel').textContent = '⏳ Finding location...';
+navigator.geolocation.getCurrentPosition(async pos => {
+const lat = pos.coords.latitude, lon = pos.coords.longitude;
+state.qiblaBearing = calculateQiblaBearing(lat, lon);
+state.locationText = 📍 ${lat.toFixed(2)}°, ${lon.toFixed(2)}°;
+try {
+const ts = Math.floor(Date.now() / 1000);
+const res = await fetch(https://aladhan.com{ts}?latitude=${lat}&longitude=${lon}&method=3);
+const json = await res.json();
+if (json?.data?.timings) {
+const t = json.data.timings;
+const map = { Fajr: t.Fajr, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
+state.salah.forEach(s => { if (map[s.name]) s.time = map[s.name].slice(0, 5); });
+if (json.data.meta?.timezone) state.locationText = 📍 ${json.data.meta.timezone.replace('_', ' ')};
+}
+} catch (e) {}
+save();
+});
+}
+function enableLiveCompass() {
+if (state.qiblaBearing === null) detectSalahAndQibla();
+const handler = e => {
+deviceHeading = e.webkitCompassHeading || (e.alpha ? 360 - e.alpha : 0);
+if (state.qiblaBearing !== null) document.getElementById('qiblaNeedle').style.transform = rotate(${(state.qiblaBearing - deviceHeading + 360) % 360}deg);
+};
+if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') window.addEventListener('deviceorientation', handler, true); });
+} else { window.addEventListener('deviceorientationabsolute', handler, true); window.addEventListener('deviceorientation', handler, true); }
+}
+function addReminder() {
+const time = document.getElementById('remTime').value, text = document.getElementById('remText').value.trim();
+if (!time || !text) return;
+state.reminders.push({ id: Date.now(), time, text }); document.getElementById('remText').value = ''; save();
+}
+function deleteReminder(id) { state.reminders = state.reminders.filter(r => r.id !== id); save(); }
+function downloadICS(timeStr, titleStr) {
+const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+const t = timeStr.replace(':', '') + '00';
+const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', DTSTART:${today}T${t}, DTEND:${today}T${t}, SUMMARY:⏰ ${titleStr}, 'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', DESCRIPTION:${titleStr}, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join(('\r\)n');
+const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = Alarm-${timeStr.replace(':', '')}.ics; a.click();
+}
+function nextHadith() { state.hadithIdx = (state.hadithIdx + 1) % NAWAWI_40.length; save(); }
+function prevHadith() { state.hadithIdx = (state.hadithIdx - 1 + NAWAWI_40.length) % NAWAWI_40.length; save(); }
+function addDeenGoal() { const t = document.getElementById('deenGoalInput').value.trim(); if (!t) return; state.deenGoals.push({ id: Date.now(), text: t, done: false }); document.getElementById('deenGoalInput').value = ''; save(); }
+function toggleDeenGoal(id) { const g = state.deenGoals.find(x => x.id === id); if (g) g.done = !g.done; save(); }
+function deleteDeenGoal(id) { state.deenGoals = state.deenGoals.filter(x => x.id !== id); save(); }
+function toggleSalah(i) { state.salah[i].done = !state.salah[i].done; save(); }
+function toggleSunnah(i) { state.salah[i].sunnah = !state.salah[i].sunnah; save(); }
+function updateSalahTime(i, v) { state.salah[i].time = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function toggleTahajjud() { state.tahajjud.done = !state.tahajjud.done; save(); }
+function updateTahajjudTime(v) { state.tahajjud.time = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function addDua() { const t = document.getElementById('duaInput').value.trim(); if (!t) return; state.duas.unshift({ id: Date.now(), text: t, answered: false }); document.getElementById('duaInput').value = ''; save(); }
+function toggleDua(id) { const d = state.duas.find(x => x.id === id); if (d) d.answered = !d.answered; save(); }
+function deleteDua(id) { state.duas = state.duas.filter(x => x.id !== id); save(); }
+function tapDhikr() { state.dhikr.count++; save(); }
+function resetDhikr() { state.dhikr.count = 0; save(); }
+function changeDhikrPhrase(p) { state.dhikr.phrase = p; save(); }
+function updateQuran() { state.quran.surah = document.getElementById('quranSurah').value; state.quran.juz = Math.min(30, Math.max(0, parseInt(document.getElementById('quranJuz').value) || 0)); save(); }
+function logFast() {
+const category = document.getElementById('fastCategory').value, label = document.getElementById('fastLabel').value;
+const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+state.fasts.unshift({ id: Date.now(), date, category, label }); save();
+}
+function deleteFast(id) { state.fasts = state.fasts.filter(f => f.id !== id); save(); }
+function selectEmotion(em) { state.mindfulness.emotion = em; save(); }
+function updateCheckinNote(v) { state.mindfulness.note = v; localStorage.setItem(KEY, JSON.stringify(state)); }
+function saveCheckinLog() {
+if (!state.mindfulness.note.trim()) return;
+const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+state.mindfulness.history.unshift({ id: Date.now(), date, emotion: state.mindfulness.emotion, note: state.mindfulness.note.trim() });
+state.mindfulness.note = ''; save();
+}
+function deleteCheckin(id) { state.mindfulness.history = state.mindfulness.history.filter(x => x.id !== id); save(); }
+function addHabit() { const n = document.getElementById('habitInput').value.trim(); if (!n) return; state.habits.push({ id: Date.now(), name: n, days: [false, false, false, false, false, false, false] }); document.getElementById('habitInput').value = ''; save(); }
+function toggleHabitDay(id, d) { const h = state.habits.find(x => x.id === id); if (h) h.days[d] = !h.days[d]; save(); }
+function deleteHabit(id) { state.habits = state.habits.filter(x => x.id !== id); save(); }
+function addSkin() { const t = document.getElementById('skinTime').value, s = document.getElementById('skinStep').value.trim(); if (!s) return; state.skincare.push({ id: Date.now(), time: t, step: s, done: false }); document.getElementById('skinStep').value = ''; save(); }
+function toggleSkin(id) { const s = state.skincare.find(x => x.id === id); if (s) s.done = !s.done; save(); }
+function deleteSkin(id) { state.skincare = state.skincare.filter(x => x.id !== id); save(); }
+function addWorkout() { const n = document.getElementById('workName').value.trim(), d = document.getElementById('workDur').value.trim() || '30m'; if (!n) return; state.workouts.unshift({ id: Date.now(), name: n, dur: d }); document.getElementById('workName').value = ''; document.getElementById('workDur').value = ''; save(); }
+function deleteWorkout(id) { state.workouts = state.workouts.filter(w => w.id !== id); save(); }
+function updatePeriod() { state.period.start = document.getElementById('periodStart').value; state.period.length = parseInt(document.getElementById('cycleLen').value) || 28; save(); }
+function toggleSymptom(sym) { const i = state.period.symptoms.indexOf(sym); if (i > -1) state.period.symptoms.splice(i, 1); else state.period.symptoms.push(sym); save(); }
+function updateHealth() { state.health.sleep = document.getElementById('healthSleep').value; state.health.steps = document.getElementById('healthSteps').value; localStorage.setItem(KEY, JSON.stringify(state)); }
+function openTxModal(type) { txType = type; document.getElementById('txModal').classList.add('open'); }
+function closeTxModal() { document.getElementById('txModal').classList.remove('open'); }
+function saveTx() {
+const l = document.getElementById('txLabel').value.trim(), a = parseFloat(document.getElementById('txAmount').value);
+if (!l || isNaN(a) || a <= 0) return;
+state.finance.transactions.unshift({ id: Date.now(), label: l, amount: a, type: txType });
+state.finance.balance += txType === 'expense' ? -a : a;
+document.getElementById('txLabel').value = ''; document.getElementById('txAmount').value = ''; closeTxModal(); save();
+}
+function deleteTx(id) {
+const tx = state.finance.transactions.find(x => x.id === id);
+if (tx) state.finance.balance += tx.type === 'expense' ? tx.amount : -tx.amount;
+state.finance.transactions = state.finance.transactions.filter(x => x.id !== id);
+save();
+}
+function importBankCSV(e) {
+const f = e.target.files[0]; if (!f) return;
+const r = new FileReader();
+r.onload = ev => {
+let count = 0;
+ev.target.result.split(/\r?\n/).slice(1).forEach(line => {
+const cols = line.split(',');
+const num = cols.map(c => parseFloat(c.replace(/[^0-9.-]/g, ''))).find(n => !isNaN(n) && n !== 0);
+const desc = cols.find(c => isNaN(parseFloat(c)) && c.trim().length > 2) || 'Bank Entry';
+if (num) { state.finance.transactions.unshift({ id: Date.now() + Math.random(), label: desc.replace(/"/g, '').trim().slice(0, 26), amount: Math.abs(num), type: num < 0 ? 'expense' : 'income' }); state.finance.balance += num; count++; }
+});
+save(); alert(Imported ${count} items privately! 🏦);
+};
+r.readAsText(f);
+}
+function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'Productive-Backup.json'; a.click(); }
+function importBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = JSON.parse(ev.target.result); save(); alert('Restored! 🌸'); } catch {} }; r.readAsText(f); }
+function render() {
+document.getElementById('bannerNameInput').value = state.appName || '';
+document.getElementById('customAppName').value = state.appName || '';
+Object.keys(state.labels || {}).forEach(k => {
+const el = document.getElementById('lbl_' + k);
+if (el) el.textContent = state.labels[k];
+});
+const wp = document.getElementById('customWallpaper');
+const fl = document.getElementById('flowerBackdrop');
+if (state.customBackdrop) { wp.style.backgroundImage = url(${state.customBackdrop}); wp.style.display = 'block'; fl.style.display = 'none'; }
+else { wp.style.display = 'none'; fl.style.display = 'flex'; }
+document.getElementById('starGoalsList').innerHTML = state.starGoals.map((g, i) => <div class="star-row"> <span class="star-icon ${g.done ? 'done' : ''}" onclick="toggleStar(${i})">${g.done ? '★' : '☆'}</span> <input type="text" id="starInp${i}" class="lined-input ${g.done ? 'done' : ''}" value="${g.text}" placeholder="${GOAL_HINTS[i] || 'Add goal...'}" oninput="updateStarText(${i}, this.value)"> <button class="mic-btn" onclick="dictateToField('starInp${i}', this, v => updateStarText(${i}, v))">🎙️</button> ${state.starGoals.length > 1 ?× : ''} </div>).join('');
+document.getElementById('timetableList').innerHTML = (state.timetable || []).map(b =>  <div class="rem-row"> <div><strong style="color:var(--primary);">${b.start}–${b.end}</strong> • ${b.task}</div> <div style="display:flex;gap:4px;"> <button class="btn-soft" onclick="downloadICS('${b.start}','${b.task.replace(/'/g, '')}')">⏰</button> <button class="btn-soft" onclick="deleteTimetableBlock(${b.id})">×</button> </div> </div>).join('') || 'No time blocks yet.';
+document.getElementById('mealSlotsList').innerHTML = state.mealsList.map(m => <div class="meal-slot"> <span class="meal-tag" onclick="renameMealTag(${m.id})" title="Tap to rename">${m.label} ✏️</span> <input type="text" id="mealInp_${m.id}" class="meal-inp" value="${m.value}" placeholder="Add food..." oninput="updateMealSlot(${m.id}, this.value)"> <button class="mic-btn" onclick="dictateToField('mealInp_${m.id}', this, v => updateMealSlot(${m.id}, v))">🎙️</button> ${state.mealsList.length > 1 ?× : ''} </div>).join('');
+document.getElementById('waterCount').textContent = ${state.water}/${state.waterGoal} cups;
+document.getElementById('waterDrops').innerHTML = Array.from({ length: state.waterGoal }, (_, idx) => {
+const n = idx + 1, filled = n <= state.water;
+return <button class="drop-btn ${filled ? 'filled' : ''}" onclick="setWater(${n})"> <svg class="drop-svg" viewBox="0 0 30 38"><path d="M15 2 C15 2 3 17 3 25 A12 12 0 0 0 27 25 C27 17 15 2 15 2 Z" fill="${filled ? '#E56B92' : '#F4A6BE'}" stroke="#fff" stroke-width="2"/></svg> <div class="drop-dot"></div></button>;
+}).join('');
+document.getElementById('mindsetInput').value = state.mindset || '';
+document.getElementById('gratitudeList').innerHTML = state.gratitude.map((txt, i) => <div class="star-row"> <span style="font-size:0.7rem;">🌸</span> <input type="text" id="gratInp${i}" class="lined-input" value="${txt}" placeholder="I'm grateful for..." oninput="updateGratitude(${i}, this.value)"> <button class="mic-btn" onclick="dictateToField('gratInp${i}', this, v => updateGratitude(${i}, v))">🎙️</button> ${state.gratitude.length > 1 ?× : ''} </div>).join('');
+document.getElementById('moodRow').innerHTML = MOODS.map(m => <td class="mood-cell ${state.mood === m ? 'selected' : ''}" onclick="setMood('${m}')">${state.mood === m ? '🌸' : ''}</td>).join('');
+document.getElementById('reminderList').innerHTML = state.reminders.map(r => <div class="rem-row"><div><strong>${r.time}</strong> • ${r.text}</div><div><button class="btn-soft" onclick="downloadICS('${r.time}','${r.text.replace(/'/g, '')}')">⏰</button> <button class="btn-soft" onclick="deleteReminder(${r.id})">×</button></div></div>).join('');
+document.getElementById('customUserSections').innerHTML = (state.customSections || []).map(sec => <div class="sheet-card"> <div class="sheet-title"><span>${sec.title}</span><button class="btn-soft" onclick="deleteCustomSection(${sec.id})">×</button></div> <div class="input-row"><input type="text" id="cInp_${sec.id}" class="std-input" placeholder="Add slot..."><button class="btn" onclick="addCustomItem(${sec.id})">+ Slot</button></div> ${sec.items.map(it =>${it.done ? '✓' : ''}${it.text}×).join('')} </div>).join('');
+const h = NAWAWI_40[state.hadithIdx % NAWAWI_40.length];
+document.getElementById('hadithNum').textContent = Hadith #${h.num} of 40 Hadith An-Nawawi;
+document.getElementById('hadithText').textContent = h.text;
+document.getElementById('hadithRef').textContent = '— ' + h.ref;
+if (state.locationText) document.getElementById('locLabel').textContent = state.locationText;
+if (state.qiblaBearing !== null) document.getElementById('qiblaDegBadge').textContent = ${state.qiblaBearing}° Qibla;
+document.getElementById('salahList').innerHTML = state.salah.map((s, i) => <div class="rem-row ${s.done ? 'done' : ''}"> <div class="check-item" onclick="toggleSalah(${i})"><div class="circle-box">${s.done ? '✓' : ''}</div><strong class="lbl">${s.name}</strong></div> <button class="sunnah-pill ${s.sunnah ? 'on' : ''}" onclick="toggleSunnah(${i})">${s.sunnah ? '✓ Sunnah' : '+ Sunnah'}</button> <input type="time" value="${s.time}" onchange="updateSalahTime(${i}, this.value)" style="border:1px solid var(--pink-outline);border-radius:8px;padding:2px 4px;font-size:0.75rem;"> <button class="btn-soft" onclick="downloadICS('${s.time}','${s.name} Salah 🕌')">⏰</button> ${s.custom ?× : ''} </div>).join('');
+const sadList = state.sadaqah || [];
+const totalGiven = sadList.reduce((sum, x) => sum + (x.amount || 0), 0);
+document.getElementById('sadaqahBadge').textContent = ${sadList.length} deeds + (totalGiven > 0 ?  • £${totalGiven.toFixed(2)} : '');
+document.getElementById('sadaqahList').innerHTML = sadList.slice(0, 6).map(s => <div class="rem-row"> <span>🤍 <strong>${s.date}</strong> • ${s.text}${s.amount > 0 ? (£${s.amount.toFixed(2)}) : ''}</span> <button class="btn-soft" onclick="deleteSadaqah(${s.id})">×</button> </div>).join('');
+document.getElementById('tahajjudRow').classList.toggle('done', state.tahajjud.done);
+document.getElementById('tahajjudCheck').textContent = state.tahajjud.done ? '✓' : '';
+document.getElementById('tahajjudTime').value = state.tahajjud.time;
+document.getElementById('duaList').innerHTML = state.duas.map(d => <div class="rem-row ${d.answered ? 'done' : ''}"><div class="check-item" onclick="toggleDua(${d.id})"><div class="circle-box">${d.answered ? '✓' : ''}</div><span class="lbl">🤲 ${d.text}</span></div><button class="btn-soft" onclick="deleteDua(${d.id})">×</button></div>).join('');
+document.getElementById('dhikrCount').textContent = state.dhikr.count;
+document.getElementById('deenGoalsList').innerHTML = state.deenGoals.map(g => <div class="rem-row ${g.done ? 'done' : ''}"><div class="check-item" onclick="toggleDeenGoal(${g.id})"><span>${g.done ? '★' : '☆'}</span><span class="lbl">${g.text}</span></div><button class="btn-soft" onclick="deleteDeenGoal(${g.id})">×</button></div>).join('');
+document.getElementById('quranSurah').value = state.quran.surah || '';
+document.getElementById('quranJuz').value = state.quran.juz || 0;
+document.getElementById('quranFill').style.width = Math.round((state.quran.juz / 30) * 100) + '%';
+const ramC = state.fasts.filter(f => f.category === 'Ramadan').length;
+const sunC = state.fasts.filter(f => f.category === 'Sunnah').length;
+document.getElementById('fastSummary').textContent = Ramadan ${ramC}/30 • Sunnah ${sunC};
+document.getElementById('fastList').innerHTML = state.fasts.slice(0, 5).map(f => <div class="rem-row"><span>${f.category === 'Ramadan' ? '🌙' : '✨'} ${f.date} • ${f.label}</span><button class="btn-soft" onclick="deleteFast(${f.id})">×</button></div>).join('');
+document.getElementById('workoutList').innerHTML = state.workouts.slice(0, 6).map(w =>  <div class="rem-row"> <span>💪 <strong>${w.name}</strong> (${w.dur})</span> <button class="btn-soft" onclick="deleteWorkout(${w.id})">×</button> </div>).join('');
+document.getElementById('emotionTags').innerHTML = EMOTIONS.map(em => <button class="btn-soft" style="${state.mindfulness.emotion === em ? 'background:var(--primary);color:#fff;' : ''}" onclick="selectEmotion('${em}')">${em}</button>).join('');
+document.getElementById('checkinNote').value = state.mindfulness.note || '';
+document.getElementById('checkinHistory').innerHTML = state.mindfulness.history.slice(0, 4).map(c => <div class="rem-row" style="font-size:0.78rem;"><div><strong>${c.date} (${c.emotion}):</strong> ${c.note}</div><button class="btn-soft" onclick="deleteCheckin(${c.id})">×</button></div>).join('');
+document.getElementById('skinList').innerHTML = state.skincare.map(s => <div class="rem-row ${s.done ? 'done' : ''}"><div class="check-item" onclick="toggleSkin(${s.id})"><div class="circle-box">${s.done ? '✓' : ''}</div><span class="lbl">[${s.time}] ${s.step}</span></div><button class="btn-soft" onclick="deleteSkin(${s.id})">×</button></div>).join('');
+document.getElementById('habitList').innerHTML = state.habits.map(hb => <div class="rem-row"><span style="flex:1;font-weight:700;">${hb.name}</span><div class="habit-days">${hb.days.map((on, idx) => {DAY_LETTERS[idx]}).join('')}</div><button class="btn-soft" onclick="deleteHabit(${hb.id})">×</button></div>).join('');
+document.getElementById('periodStart').value = state.period.start;
+document.getElementById('cycleLen').value = state.period.length;
+const diff = Math.max(1, Math.floor((Date.now() - new Date(state.period.start).getTime()) / 86400000) + 1);
+const cDay = ((diff - 1) % state.period.length) + 1;
+document.getElementById('cycleDayBadge').textContent = Day ${cDay};
+document.getElementById('periodInfo').textContent = Next period in ~${state.period.length - cDay} days;
+document.getElementById('symptomTags').innerHTML = SYMPTOMS.map(sym => <button class="btn-soft" style="${state.period.symptoms.includes(sym) ? 'background:var(--primary);color:#fff;' : ''}" onclick="toggleSymptom('${sym}')">${sym}</button>).join('');
+renderWeekGridOnly();
+const f = state.finance, spent = f.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+const left = Math.max(0, f.monthlyBudget - spent), pct = Math.min(100, Math.round((left / f.monthlyBudget) * 100));
+document.getElementById('totalBalance').textContent = '£' + f.balance.toFixed(2);
+document.getElementById('budgetDonut').style.setProperty('--pct', pct + '%');
+document.getElementById('budgetPct').textContent = pct + '%';
+document.getElementById('budgetLeft').textContent = '£' + left.toFixed(0) + ' left';
+document.getElementById('txList').innerHTML = f.transactions.slice(0, 6).map(t => <div class="rem-row"><span>${t.label}</span><div style="display:flex;align-items:center;gap:6px;"><strong>${t.type === 'expense' ? '-' : '+'}£${t.amount.toFixed(2)}</strong><button class="btn-soft" onclick="deleteTx(${t.id})">×</button></div></div>).join('') || 'No entries yet.';
+const apps = state.connectedApps || {};
+document.getElementById('appSyncToggles').innerHTML = INTEGRATIONS.map(item =>  <div class="toggle-row"><span>${item.label}</span><label class="switch"><input type="checkbox" ${apps[item.key] ? 'checked' : ''} onchange="toggleAppIntegration('${item.key}', this.checked)"><span class="slider"></span></label></div>).join('');
+let btns = [];
+if (apps.gmail) btns.push(<button class="btn-soft" onclick="syncWithApp('gmail')">📧 Gmail</button>);
+if (apps.hotmail) btns.push(<button class="btn-soft" onclick="syncWithApp('hotmail')">📨 Hotmail</button>);
+if (apps.calendar) btns.push(<button class="btn-soft" onclick="syncWithApp('calendar')">📅 Calendar/Alarm</button>);
+if (apps.chatgpt) btns.push(<button class="btn-soft" onclick="syncWithApp('chatgpt')">🤖 ChatGPT</button>);
+if (apps.linkedin) btns.push(<button class="btn-soft" onclick="syncWithApp('linkedin')">💼 LinkedIn</button>);
+(state.customAppLinks || []).forEach(lk => btns.push(<a href="${lk.url}" target="_blank" class="btn-soft" style="text-decoration:none;">🔗 ${lk.name}</a>));
+document.getElementById('activeAppActions').innerHTML = btns.join('');
+}
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+
     }
