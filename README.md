@@ -11,5 +11,5 @@ A pink daily planner, Deen & Salah tracker, wellness journal, weekly board, and 
 
 ## Install on Your Phone
 1. Enable **GitHub Pages** on `main` / `/ (root)`.
-2. Open `https://<your-username>.github.io/productive/` in Safari (iPhone) or Chrome (Android).
+2. Open in Safari (iPhone) or Chrome (Android).
 3. Tap **Add to Home Screen**.
