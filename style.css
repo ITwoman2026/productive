@@ -34,10 +34,7 @@ body {
   font-family: 'DM Sans', sans-serif;
 }
 
-button,
-input,
-textarea,
-select {
+button, input, textarea, select {
   font: inherit;
 }
 
@@ -57,9 +54,7 @@ button:hover {
   box-shadow: 0 5px 13px rgba(201, 111, 150, .15);
 }
 
-input,
-textarea,
-select {
+input, textarea, select {
   width: 100%;
   padding: 12px 14px;
   margin: 6px 0;
@@ -70,9 +65,7 @@ select {
   outline: none;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
+input:focus, textarea:focus, select:focus {
   border-color: var(--pink);
   box-shadow: 0 0 0 3px rgba(233, 154, 184, .14);
 }
@@ -82,8 +75,7 @@ textarea {
   resize: vertical;
 }
 
-input::placeholder,
-textarea::placeholder {
+input::placeholder, textarea::placeholder {
   color: #c5aab6;
 }
 
@@ -263,8 +255,7 @@ textarea::placeholder {
   min-width: 0;
 }
 
-.button-row,
-.theme-row {
+.button-row, .theme-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -371,6 +362,36 @@ textarea::placeholder {
   font-size: 11px;
 }
 
+.qibla-display {
+  text-align: center;
+  font-size: 48px;
+  padding: 20px;
+}
+
+/* SECTION NAVIGATION */
+
+#tab-daily,
+#tab-deen,
+#tab-wellness,
+#tab-week,
+#tab-budget,
+#tab-sync {
+  display: none;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
+#tab-daily.active,
+#tab-deen.active,
+#tab-wellness.active,
+#tab-week.active,
+#tab-budget.active,
+#tab-sync.active {
+  display: block;
+}
+
+/* BOTTOM NAVIGATION */
+
 .bottom-nav {
   position: fixed;
   z-index: 20;
@@ -416,20 +437,31 @@ textarea::placeholder {
   box-shadow: none;
 }
 
-.qibla-display {
-  text-align: center;
-  font-size: 48px;
-  padding: 20px;
+/* MATCHA THEME */
+
+body[data-theme="matcha"] {
+  --pink: #9cb89c;
+  --pink-dark: #6c9474;
+  --pink-light: #edf5e9;
+  --pink-pale: #f6faf3;
+  --border: #dcebd8;
+  --text: #536b56;
+  --muted: #91a58e;
 }
 
-#tab-daily,
-#tab-deen,
-#tab-wellness,
-#tab-week,
-#tab-budget,
-#tab-sync {
-  display: block;
+/* LAVENDER THEME */
+
+body[data-theme="lavender"] {
+  --pink: #b9a4dc;
+  --pink-dark: #9278bd;
+  --pink-light: #f1eafa;
+  --pink-pale: #f8f5fc;
+  --border: #e6dcf2;
+  --text: #675a7a;
+  --muted: #a297b4;
 }
+
+/* MOBILE RESPONSIVENESS */
 
 @media (min-width: 900px) {
   .dashboard-grid {
@@ -490,102 +522,4 @@ textarea::placeholder {
   .input-row {
     flex-wrap: wrap;
   }
-}
-
-body[data-theme="matcha"] {
-  --pink: #9cb89c;
-  --pink-dark: #6c9474;
-  --pink-light: #edf5e9;
-  --pink-pale: #f6faf3;
-  --border: #dcebd8;
-  --text: #536b56;
-  --muted: #91a58e;
-}
-
-body[data-theme="lavender"] {
-  --pink: #b9a4dc;
-  --pink-dark: #9278bd;
-  --pink-light: #f1eafa;
-  --pink-pale: #f8f5fc;
-  --border: #e6dcf2;
-  --text: #675a7a;
-  --muted: #a297b4;
-  /* FIX: Show only the selected planner section */
-#tab-daily,
-#tab-deen,
-#tab-wellness,
-#tab-week,
-#tab-budget,
-#tab-sync {
-    display: none;
-    width: 100%;
-}
-
-#tab-daily.active,
-#tab-deen.active,
-#tab-wellness.active,
-#tab-week.active,
-#tab-budget.active,
-#tab-sync.active {
-    display: block;
-}
-
-/* Keep the selected navigation button highlighted */
-.bottom-nav button.active,
-.bottom-nav .nav-btn.active {
-    background: #f7d5e5;
-    color: #b84f7d;
-}
-  /* Productive - working section navigation */
-
-#tab-daily,
-#tab-deen,
-#tab-wellness,
-#tab-week,
-#tab-budget,
-#tab-sync {
-    display: none !important;
-}
-
-#tab-daily.active,
-#tab-deen.active,
-#tab-wellness.active,
-#tab-week.active,
-#tab-budget.active,
-#tab-sync.active {
-    display: block !important;
-}
-
-.bottom-nav button.active {
-    background: #f8d7e7;
-    color: #b84f7d;
-}
-
-/* PRODUCTIVE - SECTION NAVIGATION FIX */
-
-#tab-daily,
-#tab-deen,
-#tab-wellness,
-#tab-week,
-#tab-budget,
-#tab-sync {
-    display: none !important;
-    grid-column: 1 / -1;
-    width: 100%;
-}
-
-#tab-daily.active,
-#tab-deen.active,
-#tab-wellness.active,
-#tab-week.active,
-#tab-budget.active,
-#tab-sync.active {
-    display: block !important;
-}
-
-.bottom-nav button.active {
-    background: #f8d7e7;
-    color: #b84f7d;
-}
-
 }
