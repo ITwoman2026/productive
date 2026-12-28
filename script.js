@@ -2212,6 +2212,358 @@ function renderArbainNotes() {
     </div>
   `);
 }
+/* =========================================================
+   PRODUCTIVE 🌸 — HTML COMPATIBILITY & FEATURE FIXES
+   Keeps existing planner storage and functions.
+   ========================================================= */
+
+/* 1. FIX MOOD BUTTONS */
+function saveMood(mood) {
+  if (!mood || typeof mood !== "string") {
+    return showToast("Choose a mood first ♡");
+  }
+
+  const items = getArray("moodHistory");
+  items.unshift({
+    id: uid(),
+    mood: mood,
+    date: todayKey()
+  });
+
+  save("moodHistory", items);
+  renderMood();
+  renderHome();
+  showToast("Mood saved ♡");
+}
+
+/* 2. FIX DHIKR PHRASE SELECTION */
+function setDhikrPhrase(value) {
+  const select = $("dhikrPhrase");
+  const custom = inputValue("customDhikr");
+
+  let phrase = value || select?.value || "SubhanAllah";
+
+  if (phrase.toLowerCase() === "custom") {
+    phrase = custom || load("deen_dhikrCustomPhrase", "");
+
+    if (!phrase) {
+      showToast("Write your custom Dhikr first ♡");
+      return;
+    }
+  }
+
+  save("deen_dhikrPhrase", phrase);
+  renderDhikr();
+  showToast("Dhikr selected ♡");
+}
+
+/* 3. FIX DHIKR TARGET SELECTION */
+function setDhikrTarget(value) {
+  const target = Number(value || $("dhikrTarget")?.value || 33);
+
+  if (![33, 100, 500, 1000].includes(target)) {
+    return showToast("Choose a valid Dhikr target ♡");
+  }
+
+  save("deen_dhikrTarget", target);
+  renderDhikr();
+  showToast("Your Dhikr target has been updated ♡");
+}
+
+/* 4. QIBLA DIRECTION AND COMPASS */
+const PRODUCTIVE_KAABA = {
+  latitude: 21.4225,
+  longitude: 39.8262
+};
+
+let productiveQiblaBearing = null;
+let productiveCompassHeading = null;
+let productiveCompassStarted = false;
+
+function calculateQiblaBearing(latitude, longitude) {
+  const radians = degrees => degrees * Math.PI / 180;
+  const degrees = radians => radians * 180 / Math.PI;
+
+  const lat1 = radians(latitude);
+  const lat2 = radians(PRODUCTIVE_KAABA.latitude);
+  const longitudeDifference = radians(
+    PRODUCTIVE_KAABA.longitude - longitude
+  );
+
+  const y = Math.sin(longitudeDifference);
+  const x =
+    Math.cos(lat1) * Math.tan(lat2) -
+    Math.sin(lat1) * Math.cos(longitudeDifference);
+
+  return (degrees(Math.atan2(y, x)) + 360) % 360;
+}
+
+function updateQiblaDisplay() {
+  const needle = $("qiblaNeedle");
+  const badge = $("qiblaDegBadge");
+  const result = $("qiblaResult");
+
+  if (productiveQiblaBearing === null) return;
+
+  if (badge) {
+    badge.textContent = Math.round(productiveQiblaBearing) + "°";
+  }
+
+  if (needle) {
+    if (productiveCompassHeading !== null) {
+      const rotation =
+        productiveQiblaBearing - productiveCompassHeading;
+
+      needle.style.transform = `rotate(${rotation}deg)`;
+    } else {
+      needle.style.transform =
+        `rotate(${productiveQiblaBearing}deg)`;
+    }
+  }
+
+  if (result) {
+    result.textContent =
+      productiveCompassHeading !== null
+        ? "Compass connected ♡ Turn your phone until the needle points upwards."
+        : "Qibla bearing from true north. Compass heading is unavailable, so rotate your phone using a compass.";
+  }
+}
+
+function startProductiveCompass() {
+  if (productiveCompassStarted) return;
+
+  if (!("DeviceOrientationEvent" in window)) {
+    showToast("This device does not support compass readings.");
+    return;
+  }
+
+  const startListening = () => {
+    const handleOrientation = event => {
+      if (typeof event.webkitCompassHeading === "number") {
+        productiveCompassHeading = event.webkitCompassHeading;
+      } else if (event.absolute && typeof event.alpha === "number") {
+        productiveCompassHeading = (360 - event.alpha) % 360;
+      } else {
+        return;
+      }
+
+      productiveCompassStarted = true;
+      updateQiblaDisplay();
+    };
+
+    window.addEventListener(
+      "deviceorientationabsolute",
+      handleOrientation,
+      true
+    );
+
+    window.addEventListener(
+      "deviceorientation",
+      handleOrientation,
+      true
+    );
+  };
+
+  if (
+    typeof DeviceOrientationEvent.requestPermission === "function"
+  ) {
+    DeviceOrientationEvent.requestPermission()
+      .then(permission => {
+        if (permission === "granted") {
+          startListening();
+        } else {
+          showToast("Compass permission was not granted.");
+        }
+      })
+      .catch(() => {
+        showToast("Could not access your compass.");
+      });
+  } else {
+    startListening();
+  }
+}
+
+function getProductiveLocation(callback) {
+  if (!navigator.geolocation) {
+    showToast("Location services are not available.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      callback(
+        position.coords.latitude,
+        position.coords.longitude
+      );
+    },
+    error => {
+      const messages = {
+        1: "Please allow location access in your browser.",
+        2: "Your location could not be determined.",
+        3: "Location request timed out."
+      };
+
+      showToast(messages[error.code] || "Location unavailable.");
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 300000
+    }
+  );
+}
+
+function findQibla() {
+  getProductiveLocation((latitude, longitude) => {
+    productiveQiblaBearing =
+      calculateQiblaBearing(latitude, longitude);
+
+    updateQiblaDisplay();
+    startProductiveCompass();
+
+    showToast("Your Qibla direction has been calculated ♡");
+  });
+}
+
+/* 5. LOCATION AND PRAYER TIMES */
+async function detectSalahAndQibla() {
+  getProductiveLocation(async (latitude, longitude) => {
+    const locationLabel = $("locLabel");
+    const prayerContainer = $("prayerTimes");
+
+    productiveQiblaBearing =
+      calculateQiblaBearing(latitude, longitude);
+
+    updateQiblaDisplay();
+    startProductiveCompass();
+
+    if (locationLabel) {
+      locationLabel.textContent =
+        `Location detected: ${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+    }
+
+    if (prayerContainer) {
+      prayerContainer.textContent = "Loading prayer times ♡";
+    }
+
+    try {
+      const now = new Date();
+
+      const date =
+        String(now.getDate()).padStart(2, "0") +
+        "-" +
+        String(now.getMonth() + 1).padStart(2, "0") +
+        "-" +
+        now.getFullYear();
+
+      const url =
+        `https://api.aladhan.com/v1/timings/${date}` +
+        `?latitude=${latitude}&longitude=${longitude}&method=3`;
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("Prayer times unavailable");
+      }
+
+      const data = await response.json();
+      const timings = data.data.timings;
+
+      const prayers = [
+        ["Fajr", timings.Fajr],
+        ["Sunrise", timings.Sunrise],
+        ["Dhuhr", timings.Dhuhr],
+        ["Asr", timings.Asr],
+        ["Maghrib", timings.Maghrib],
+        ["Isha", timings.Isha]
+      ];
+
+      if (prayerContainer) {
+        prayerContainer.innerHTML = prayers.map(([name, time]) => `
+          <div class="planner-list-item">
+            <strong>${escapeHTML(name)}</strong>
+            <span>${escapeHTML(time)}</span>
+          </div>
+        `).join("");
+      }
+
+      showToast("Prayer times updated ♡");
+    } catch (error) {
+      console.error(error);
+
+      if (prayerContainer) {
+        prayerContainer.textContent =
+          "Prayer times could not be loaded. Please try again.";
+      }
+    }
+  });
+}
+
+/* 6. FIX BACKUP RESTORE BUTTON */
+function importBackup() {
+  const fileInput = $("restoreFile") || $("backupFile");
+  const file = fileInput?.files?.[0];
+
+  if (!file) {
+    showToast("Please choose your backup file first ♡");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(reader.result);
+
+      if (
+        !backup ||
+        backup.app !== "Productive" ||
+        !backup.data
+      ) {
+        throw new Error("Invalid backup file");
+      }
+
+      if (!confirm("Restore this backup? Existing matching information will be replaced.")) {
+        return;
+      }
+
+      Object.entries(backup.data).forEach(([key, value]) => {
+        if (
+          key.startsWith(STORAGE_PREFIX) &&
+          typeof value === "string"
+        ) {
+          localStorage.setItem(key, value);
+        }
+      });
+
+      showToast("Backup restored! Refreshing your planner ♡");
+
+      setTimeout(() => location.reload(), 1000);
+
+    } catch (error) {
+      console.error(error);
+      showToast("This backup file could not be restored.");
+    }
+  };
+
+  reader.readAsText(file);
+}
+
+/* 7. KEEP THE RESTORE FILE INPUT CONNECTED */
+document.addEventListener("DOMContentLoaded", () => {
+  const restoreInput = $("restoreFile");
+
+  if (restoreInput) {
+    restoreInput.addEventListener("change", () => {
+      if (restoreInput.files.length) {
+        showToast("Backup file selected ♡");
+      }
+    });
+  }
+
+  renderDhikr();
+  updateQiblaDisplay();
+});
 
 function deleteArbainNote(id) {
   deleteFromList("arbainNotes", id, renderArbainNotes);
