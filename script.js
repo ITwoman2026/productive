@@ -2065,16 +2065,55 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
+
 /* =========================================================
    28. AL-ARBA'IN AN-NAWAWIYYAH — FORTY HADITH
+   Summaries are learning aids, not verbatim translations.
+   Full Arabic and English text: Sunnah.com.
    ========================================================= */
 
-/*
-   This section creates the navigation and display framework.
-   It deliberately does not invent Arabic hadith wording or
-   translations. Verified text and translation should be added
-   from a trusted edition before displaying the collection.
-*/
+const arbainHadith = [
+  ["Actions are judged by intentions", "The value of actions is connected to the intentions behind them."],
+  ["Islam, Iman and Ihsan", "The Hadith of Jibril explains the foundations of faith and excellence in worship."],
+  ["The pillars of Islam", "Islam is built upon the testimony of faith, prayer, zakah, fasting and Hajj."],
+  ["Creation and decree", "The Hadith describes stages of human creation and the importance of one's final deeds."],
+  ["Rejecting religious innovations", "Deeds introduced into the religion without its approval are rejected."],
+  ["The lawful and unlawful", "Clear lawful and unlawful matters exist, and doubtful matters should be treated carefully."],
+  ["Sincere advice", "The religion is sincere devotion and counsel towards Allah, His Book, His Messenger and the Muslim community."],
+  ["The sanctity of Muslim life", "The Hadith discusses the obligations and protections associated with entering Islam."],
+  ["Follow what is commanded", "Avoid what is forbidden and fulfil commands according to one's ability."],
+  ["Allah accepts what is good", "Goodness, lawful provision and sincere supplication are important."],
+  ["Leave what makes you doubt", "Choose what brings certainty and peace rather than what causes doubt."],
+  ["Leaving what does not concern you", "A person's Islam is perfected by leaving what does not concern them."],
+  ["Love for your brother", "Faith includes wishing for others what you wish for yourself."],
+  ["The sanctity of a Muslim", "A Muslim's life, property and honour are sacred."],
+  ["Speak good or remain silent", "Belief is reflected in good speech, kindness to neighbours and hospitality."],
+  ["Do not become angry", "The Prophet ﷺ repeatedly advised against anger."],
+  ["Excellence in all things", "Allah has prescribed excellence and kindness in every matter."],
+  ["Mindfulness of Allah", "Be mindful of Allah, avoid wrongdoing and follow bad deeds with good deeds."],
+  ["Trust in Allah", "Ask Allah for help and remember that benefit and harm are ultimately in His control."],
+  ["Modesty", "Modesty is an important quality connected with faith."],
+  ["Remain steadfast", "Say that you believe in Allah, then remain upright and consistent."],
+  ["The path to Paradise", "Fulfilling obligations and avoiding prohibitions are central to the path of Paradise."],
+  ["Righteous deeds", "Good deeds include glorifying Allah, encouraging good and removing harm from the road."],
+  ["Do not wrong one another", "Allah has forbidden oppression, and people should seek His guidance and forgiveness."],
+  ["The value of charity", "Everyday acts of remembrance, kindness and justice can be charity."],
+  ["Every joint has charity due", "Daily prayer, remembrance and good actions are forms of gratitude."],
+  ["Righteousness and sin", "Righteousness brings reassurance, while sin troubles the heart."],
+  ["Hold firmly to the Sunnah", "Hold to the Prophet's Sunnah and the rightly guided way."],
+  ["The gates of goodness", "The Hadith describes actions that lead to goodness and protect from wrongdoing."],
+  ["Respect Allah's limits", "Fulfil obligations, respect limits and avoid prohibitions."],
+  ["Detachment from worldly things", "Do not become attached to worldly possessions; seek Allah's pleasure."],
+  ["No harming or reciprocating harm", "Harm should not be inflicted or returned with harm."],
+  ["Proof and responsibility", "Claims require evidence, and oaths have their proper place."],
+  ["Changing wrong", "Wrongdoing should be addressed according to one's ability."],
+  ["Do not envy one another", "Avoid envy, hatred, turning away and treating others unjustly."],
+  ["Ways to draw near to Allah", "Allah loves the obligatory deeds and the voluntary deeds through which a servant draws nearer to Him."],
+  ["Allah has written good and bad deeds", "Good intentions and actions are treated with Allah's mercy and justice."],
+  ["The friends of Allah", "A servant draws near to Allah through obligations and voluntary worship."],
+  ["Allah has pardoned mistakes", "Mistakes, forgetfulness and coercion are treated with Allah's mercy."],
+  ["Be like a traveller", "Live in this world as a stranger or traveller, making good use of life and health."]
+];
 
 let arbainIndex = 0;
 
@@ -2082,29 +2121,63 @@ function renderArbain() {
   const card = $("arbainHadithCard");
   if (!card) return;
 
+  const hadith = arbainHadith[arbainIndex];
   const number = arbainIndex + 1;
+
+  const title = $("arbainTitle");
   const arabic = $("arbainArabic");
   const translation = $("arbainTranslation");
-  const title = $("arbainTitle");
   const progress = $("arbainProgress");
+  const previous = $("arbainPrevious");
+  const next = $("arbainNext");
 
-  if (title) title.textContent = `Al-Arbaʿīn an-Nawawiyyah · Hadith ${number} of 40`;
-  if (arabic) arabic.textContent = "أضف النص العربي الموثّق لهذا الحديث";
+  if (title) title.textContent = `Hadith ${number} of 40 · ${hadith[0]}`;
+
+  if (arabic) {
+    arabic.textContent =
+      "Open the verified Arabic text using the source link below.";
+    arabic.dir = "rtl";
+  }
+
   if (translation) {
     translation.textContent =
-      "The verified Arabic text and chosen English translation can be added here.";
+      hadith[1] +
+      " This is a short learning summary, not the full hadith translation.";
   }
-  if (progress) progress.textContent = `Hadith ${number} of 40`;
+
+  if (progress) {
+    progress.textContent = `Hadith ${number} of 40`;
+  }
+
+  if (previous) previous.disabled = arbainIndex === 0;
+  if (next) next.disabled = arbainIndex === 39;
+
+  const source = $("arbainSource");
+  if (source) {
+    source.href = "https://sunnah.com/nawawi40";
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.textContent = "Read the full Arabic and English collection ♡";
+  }
+
+  const notesInput = $("arbainNotes");
+  if (notesInput) {
+    notesInput.placeholder = `Your reflection on Hadith ${number}...`;
+  }
 }
 
 function nextArbainHadith() {
-  arbainIndex = Math.min(39, arbainIndex + 1);
-  renderArbain();
+  if (arbainIndex < 39) {
+    arbainIndex++;
+    renderArbain();
+  }
 }
 
 function prevArbainHadith() {
-  arbainIndex = Math.max(0, arbainIndex - 1);
-  renderArbain();
+  if (arbainIndex > 0) {
+    arbainIndex--;
+    renderArbain();
+  }
 }
 
 function saveArbainNote() {
@@ -2115,6 +2188,7 @@ function saveArbainNote() {
   items.unshift({
     id: uid(),
     hadith: arbainIndex + 1,
+    title: arbainHadith[arbainIndex][0],
     note,
     date: todayKey()
   });
@@ -2129,11 +2203,12 @@ function renderArbainNotes() {
   renderList("arbainNotesList", getArray("arbainNotes"), item => `
     <div class="planner-list-item">
       <div>
-        <strong>Hadith ${item.hadith}</strong>
+        <strong>Hadith ${item.hadith}: ${escapeHTML(item.title || "")}</strong>
         <p>${escapeHTML(item.note)}</p>
         <small>${formatDate(item.date)}</small>
       </div>
-      <button class="danger" onclick="deleteArbainNote('${item.id}')">×</button>
+      <button class="danger"
+        onclick="deleteArbainNote('${item.id}')">×</button>
     </div>
   `);
 }
@@ -2141,6 +2216,7 @@ function renderArbainNotes() {
 function deleteArbainNote(id) {
   deleteFromList("arbainNotes", id, renderArbainNotes);
 }
+
 
 /* =========================================================
    29. DEEN AND GENERAL RENDERING
