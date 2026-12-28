@@ -536,4 +536,28 @@ body[data-theme="lavender"] {
     background: #f7d5e5;
     color: #b84f7d;
 }
+  /* Productive - working section navigation */
+
+#tab-daily,
+#tab-deen,
+#tab-wellness,
+#tab-week,
+#tab-budget,
+#tab-sync {
+    display: none !important;
+}
+
+#tab-daily.active,
+#tab-deen.active,
+#tab-wellness.active,
+#tab-week.active,
+#tab-budget.active,
+#tab-sync.active {
+    display: block !important;
+}
+
+.bottom-nav button.active {
+    background: #f8d7e7;
+    color: #b84f7d;
+}
 }
