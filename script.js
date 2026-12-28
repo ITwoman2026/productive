@@ -257,49 +257,301 @@ function renderAll() {
     );
 }
 
-/* Other planner controls — additional sections to be implemented next */
-function addPrayerSlot() { alert("Prayer tracker will be added in the next update."); }
-function detectSalahAndQibla() { alert("Location-based prayer times will be added in the next update."); }
-function logSunnahSadaqah() { alert("Sadaqah tracker will be added in the next update."); }
-function logMoneySadaqah() { alert("Sadaqah tracker will be added in the next update."); }
-function toggleTahajjud() { save("tahajjud", $("tahajjudCheck")?.checked || false); }
-function updateTahajjudTime(value) { save("tahajjudTime", value); }
-function addDua() { alert("Dua list will be added in the next update."); }
-function resetDhikr() { if ($("dhikrCount")) $("dhikrCount").textContent = "0"; }
-function changeDhikrPhrase() {}
-function tapDhikr() {
-  const el = $("dhikrCount");
-  if (el) el.textContent = Number(el.textContent) + 1;
+
+/* DEEN PLANNER — Saved trackers */
+
+const deenLoad = key => load("deen_" + key);
+
+function deenSave(key, value) {
+  save("deen_" + key, value);
 }
-function addDeenGoal() { alert("Deen goals will be added in the next update."); }
-function updateQuran() {}
-function logFast() { alert("Fasting tracker will be added in the next update."); }
-function enableLiveCompass() { alert("Compass support will be added in the next update."); }
-function addWorkout() { alert("Workout tracker will be added in the next update."); }
+
+function deenList(id, key) {
+  const el = $(id);
+  if (!el) return;
+
+  const items = deenLoad(key) || [];
+  el.innerHTML = items.map((item, index) => `
+    <div class="planner-card">
+      ${escapeHTML(item.text)}
+      ${item.amount ? " — £" + escapeHTML(item.amount) : ""}
+      <button type="button" onclick="removeDeenItem('${key}', ${index})">✕</button>
+    </div>
+  `).join("");
+}
+
+function removeDeenItem(key, index) {
+  const items = deenLoad(key) || [];
+  items.splice(index, 1);
+  deenSave(key, items);
+  renderDeen();
+}
+
+function addDeenEntry(key, text, amount = "") {
+  if (!text || !text.trim()) return;
+  const items = deenLoad(key) || [];
+  items.push({ text: text.trim(), amount });
+  deenSave(key, items);
+  renderDeen();
+}
+
+/* Salah tracker */
+
+const salahNames = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+
+function renderSalah() {
+  const el = $("salahList");
+  if (!el) return;
+
+  const checked = deenLoad("salah") || {};
+
+  el.innerHTML = salahNames.map(name => `
+    <label>
+      <input type="checkbox"
+        ${checked[name] ? "checked" : ""}
+        onchange="setSalah('${name}', this.checked)">
+      ${name}
+    </label>
+  `).join("");
+}
+
+function setSalah(name, value) {
+  const checked = deenLoad("salah") || {};
+  checked[name] = value;
+  deenSave("salah", checked);
+}
+
+/* Sadaqah */
+
+function logSunnahSadaqah(deed) {
+  addDeenEntry("sadaqah", deed);
+}
+
+function logMoneySadaqah() {
+  const text = $("sadCause")?.value.trim();
+  const amount = $("sadAmount")?.value;
+
+  if (!text) return alert("Please enter your good deed.");
+
+  addDeenEntry("sadaqah", text, amount || "");
+  $("sadCause").value = "";
+  $("sadAmount").value = "";
+}
+
+/* Tahajjud */
+
+function toggleTahajjud() {
+  deenSave("tahajjud", $("tahajjudCheck").checked);
+}
+
+function updateTahajjudTime(value) {
+  deenSave("tahajjudTime", value);
+}
+
+/* Personal Duas */
+
+function addDua() {
+  const input = $("duaInput");
+  if (!input?.value.trim()) return;
+
+  addDeenEntry("duas", input.value);
+  input.value = "";
+}
+
+/* Dhikr counter */
+
+function changeDhikrPhrase(value) {
+  deenSave("dhikrPhrase", value);
+  deenSave("dhikrCount", 0);
+  if ($("dhikrCount")) $("dhikrCount").textContent = "0";
+}
+
+function tapDhikr() {
+  const count = Number(deenLoad("dhikrCount") || 0) + 1;
+  deenSave("dhikrCount", count);
+  if ($("dhikrCount")) $("dhikrCount").textContent = count;
+}
+
+function resetDhikr() {
+  deenSave("dhikrCount", 0);
+  if ($("dhikrCount")) $("dhikrCount").textContent = "0";
+}
+
+/* Deen goals */
+
+function addDeenGoal() {
+  const input = $("deenGoalInput");
+  if (!input?.value.trim()) return;
+
+  addDeenEntry("goals", input.value);
+  input.value = "";
+}
+
+/* Quran progress */
+
+function updateQuran() {
+  const surah = $("quranSurah")?.value || "";
+  const juz = Math.max(0, Math.min(30, Number($("quranJuz")?.value || 0)));
+
+  deenSave("quran", { surah, juz });
+
+  const fill = $("quranFill");
+  if (fill) fill.style.width = (juz / 30 * 100) + "%";
+}
+
+/* Fasting tracker */
+
+function logFast() {
+  const category = $("fastCategory")?.value || "Fast";
+  const note = $("fastLabel")?.value || "";
+
+  addDeenEntry("fasts", category + (note ? " — " + note : ""));
+  $("fastLabel").value = "";
+}
+
+function renderFasts() {
+  const fasts = deenLoad("fasts") || [];
+
+  if ($("fastSummary")) {
+    $("fastSummary").textContent = "Fasts logged: " + fasts.length;
+  }
+
+  deenList("fastList", "fasts");
+}
+
+/* Hadith navigation */
+
+let hadithIndex = 1;
+
+function showHadith() {
+  if ($("hadithNum")) {
+    $("hadithNum").textContent = "Hadith " + hadithIndex + " of 40";
+  }
+
+  if ($("hadithText")) {
+    $("hadithText").textContent =
+      "Please add the verified Hadith text and translation for this entry.";
+  }
+
+  if ($("hadithRef")) {
+    $("hadithRef").textContent = "Al-Nawawi's Forty Hadith";
+  }
+}
+
+function prevHadith() {
+  hadithIndex = hadithIndex <= 1 ? 40 : hadithIndex - 1;
+  showHadith();
+}
+
+function nextHadith() {
+  hadithIndex = hadithIndex >= 40 ? 1 : hadithIndex + 1;
+  showHadith();
+}
+
+/* Location and compass */
+
+function detectSalahAndQibla() {
+  if (!navigator.geolocation) {
+    return alert("Location services are not supported by this browser.");
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const lat = position.coords.latitude.toFixed(3);
+      const lon = position.coords.longitude.toFixed(3);
+
+      if ($("locLabel")) {
+        $("locLabel").textContent =
+          "Location received: " + lat + ", " + lon +
+          ". Prayer times still need a prayer-time service.";
+      }
+    },
+    () => alert("Location permission was not granted.")
+  );
+}
+
+function enableLiveCompass() {
+  alert("Live compass requires a supported phone, compass sensor and permission. This feature is not connected yet.");
+}
+
+/* Render all saved Deen information */
+
+function renderDeen() {
+  renderSalah();
+  deenList("sadaqahList", "sadaqah");
+  deenList("duaList", "duas");
+  deenList("deenGoalsList", "goals");
+  renderFasts();
+
+  if ($("sadaqahBadge")) {
+    const count = (deenLoad("sadaqah") || []).length;
+    $("sadaqahBadge").textContent = count + " deeds";
+  }
+
+  if ($("tahajjudCheck")) {
+    $("tahajjudCheck").checked = !!deenLoad("tahajjud");
+  }
+
+  if ($("tahajjudTime")) {
+    $("tahajjudTime").value = deenLoad("tahajjudTime") || "";
+  }
+
+  if ($("dhikrCount")) {
+    $("dhikrCount").textContent = deenLoad("dhikrCount") || 0;
+  }
+
+  if ($("quranSurah")) {
+    const quran = deenLoad("quran") || {};
+    $("quranSurah").value = quran.surah || "";
+    $("quranJuz").value = quran.juz || "";
+    $("quranFill").style.width = ((quran.juz || 0) / 30 * 100) + "%";
+  }
+
+  showHadith();
+}
+
+/* Other planner controls — to be completed in later steps */
+
+function addWorkout() { alert("We'll add this in the Wellness update."); }
 function updateCheckinNote(value) { save("checkinNote", value); }
-function saveCheckinLog() { alert("Emotion check-in will be added in the next update."); }
-function addSkin() { alert("Skincare tracker will be added in the next update."); }
-function addHabit() { alert("Habit tracker will be added in the next update."); }
-function updatePeriod() { alert("Cycle tracker will be added in the next update."); }
-function updateHealth() { save("healthSleep", $("healthSleep")?.value || ""); save("healthSteps", $("healthSteps")?.value || ""); }
-function addWeekSlotCard() { alert("Weekly planner will be added in the next update."); }
-function openTxModal() { if ($("txModal")) $("txModal").classList.add("open"); }
-function closeTxModal() { if ($("txModal")) $("txModal").classList.remove("open"); }
-function saveTx() { alert("Budget tracker will be added in the next update."); }
-function importBankCSV() { alert("Bank CSV import will be added in the next update."); }
-function uploadGalleryBackdrop() { alert("Gallery backdrop will be added in the next update."); }
-function resetBackdrop() { if ($("customWallpaper")) $("customWallpaper").style.backgroundImage = ""; }
-function addCustomAppLink() { alert("Custom app links will be added in the next update."); }
+function saveCheckinLog() { alert("We'll add this in the Wellness update."); }
+function addSkin() { alert("We'll add this in the Wellness update."); }
+function addHabit() { alert("We'll add this in the Wellness update."); }
+function updatePeriod() { alert("We'll add this in the Wellness update."); }
+function updateHealth() {
+  save("healthSleep", $("healthSleep")?.value || "");
+  save("healthSteps", $("healthSteps")?.value || "");
+}
+function addWeekSlotCard() { alert("We'll add this in the Week update."); }
+function openTxModal(type) {
+  if ($("txModal")) $("txModal").classList.add("open");
+  window.transactionType = type || "expense";
+}
+function closeTxModal() {
+  if ($("txModal")) $("txModal").classList.remove("open");
+}
+function saveTx() { alert("We'll add this in the Budget update."); }
+function importBankCSV() { alert("We'll add this in the Budget update."); }
+function uploadGalleryBackdrop() { alert("We'll add this in the Sync update."); }
+function resetBackdrop() {
+  if ($("customWallpaper")) $("customWallpaper").style.backgroundImage = "";
+}
+function addCustomAppLink() { alert("We'll add this in the Sync update."); }
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   save("theme", theme);
 }
-function createCustomSection() { alert("Custom cards will be added in the next update."); }
+function createCustomSection() { alert("We'll add this in the Sync update."); }
+
 function downloadBackup() {
   const data = {};
-  Object.keys(localStorage).filter(key => key.startsWith("productive_"))
+  Object.keys(localStorage)
+    .filter(key => key.startsWith("productive_"))
     .forEach(key => data[key] = localStorage.getItem(key));
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: "application/json"
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -307,16 +559,19 @@ function downloadBackup() {
   link.click();
   URL.revokeObjectURL(url);
 }
+
 function importBackup(event) {
   const file = event.target.files?.[0];
   if (!file) return;
+
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
       Object.entries(data).forEach(([key, value]) => {
-        if (key.startsWith("productive_"))
+        if (key.startsWith("productive_")) {
           localStorage.setItem(key, value);
+        }
       });
       alert("Backup restored. The page will reload.");
       location.reload();
@@ -326,21 +581,20 @@ function importBackup(event) {
   };
   reader.readAsText(file);
 }
+
 function closeModal() {
   if ($("dayModal")) $("dayModal").classList.remove("open");
 }
 
 function renameActiveDaySlot() {}
-
 function deleteActiveDaySlot() {}
 
-function prevHadith() {}
-
-function nextHadith() {}
 
 /* Start the planner */
 document.addEventListener("DOMContentLoaded", () => {
   renderAll();
+  renderDeen();
+
   const theme = load("theme", "pink");
   document.documentElement.dataset.theme = theme;
 });
