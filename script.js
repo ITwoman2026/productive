@@ -1889,4 +1889,53 @@ function switchTab(name, button) {
 
 document.addEventListener("DOMContentLoaded", () => {
     switchTab("daily");
+function switchTab(name, button) {
+    const tabs = [
+        "daily",
+        "deen",
+        "wellness",
+        "week",
+        "budget",
+        "sync"
+    ];
+
+    tabs.forEach(tab => {
+        const section = document.getElementById("tab-" + tab);
+
+        if (section) {
+            section.classList.remove("active");
+        }
+    });
+
+    const selected = document.getElementById("tab-" + name);
+
+    if (selected) {
+        selected.classList.add("active");
+    }
+
+    document.querySelectorAll(".bottom-nav button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    if (button) {
+        button.classList.add("active");
+    } else {
+        const selectedButton = document.querySelector(
+            `.bottom-nav button[onclick*="${name}"]`
+        );
+
+        if (selectedButton) {
+            selectedButton.classList.add("active");
+        }
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    switchTab("daily");
+});
 });
