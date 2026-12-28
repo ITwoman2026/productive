@@ -510,4 +510,30 @@ body[data-theme="lavender"] {
   --border: #e6dcf2;
   --text: #675a7a;
   --muted: #a297b4;
+  /* FIX: Show only the selected planner section */
+#tab-daily,
+#tab-deen,
+#tab-wellness,
+#tab-week,
+#tab-budget,
+#tab-sync {
+    display: none;
+    width: 100%;
+}
+
+#tab-daily.active,
+#tab-deen.active,
+#tab-wellness.active,
+#tab-week.active,
+#tab-budget.active,
+#tab-sync.active {
+    display: block;
+}
+
+/* Keep the selected navigation button highlighted */
+.bottom-nav button.active,
+.bottom-nav .nav-btn.active {
+    background: #f7d5e5;
+    color: #b84f7d;
+}
 }
