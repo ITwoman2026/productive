@@ -1,20 +1,20 @@
 
 /* =========================================================
-   Productive 🌸 — Complete Planner JavaScript
-   Local-only storage | Coquette pink aesthetic
+   PRODUCTIVE 🌸 — COMPLETE PLANNER JAVASCRIPT
+   Coquette pink aesthetic | Local storage | Mobile friendly
    ========================================================= */
 
 "use strict";
 
-/* ---------------------------------------------------------
-   1. HELPERS & STORAGE
---------------------------------------------------------- */
-
-const $ = id => document.getElementById(id);
+/* =========================================================
+   1. STORAGE AND GENERAL HELPERS
+   ========================================================= */
 
 const STORAGE_PREFIX = "productive_";
 
-function load(key, fallback = []) {
+const $ = (id) => document.getElementById(id);
+
+function load(key, fallback = null) {
   try {
     const value = localStorage.getItem(STORAGE_PREFIX + key);
     return value === null ? fallback : JSON.parse(value);
@@ -29,8 +29,8 @@ function save(key, value) {
     localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
     return true;
   } catch (error) {
-    console.warn("Could not save:", key, error);
-    showToast("Couldn't save. Please check your browser storage.");
+    console.error("Could not save:", key, error);
+    showToast("Couldn't save. Your browser storage may be full.");
     return false;
   }
 }
@@ -49,7 +49,7 @@ function todayKey() {
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -58,10 +58,10 @@ function escapeHTML(value) {
   })[character]);
 }
 
-function formatDate(dateString) {
-  if (!dateString) return "";
-  const date = new Date(dateString + "T12:00:00");
-  if (Number.isNaN(date.getTime())) return dateString;
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value + "T00:00:00");
+  if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString(undefined, {
     day: "numeric",
     month: "short",
@@ -73,13 +73,14 @@ function todayLabel() {
   return new Date().toLocaleDateString(undefined, {
     weekday: "long",
     day: "numeric",
-    month: "long"
+    month: "long",
+    year: "numeric"
   });
 }
 
 function getArray(key) {
-  const value = load(key, []);
-  return Array.isArray(value) ? value : [];
+  const result = load(key, []);
+  return Array.isArray(result) ? result : [];
 }
 
 function getNumber(key, fallback = 0) {
@@ -87,447 +88,363 @@ function getNumber(key, fallback = 0) {
   return Number.isFinite(value) ? value : fallback;
 }
 
+function getInput(...ids) {
+  for (const id of ids) {
+    const element = $(id);
+    if (element) return element;
+  }
+  return null;
+}
+
+function inputValue(...ids) {
+  return getInput(...ids)?.value?.trim() || "";
+}
+
+function clearInput(...ids) {
+  const element = getInput(...ids);
+  if (element) element.value = "";
+}
+
 function showToast(message) {
-  let toast = $("productiveToast");
+  let toast = $("toast");
 
   if (!toast) {
     toast = document.createElement("div");
-    toast.id = "productiveToast";
-    toast.setAttribute("role", "status");
-    toast.style.cssText = `
-      position:fixed;
-      left:50%;
-      bottom:95px;
-      transform:translateX(-50%) translateY(10px);
-      z-index:99999;
-      max-width:90%;
-      padding:12px 20px;
-      border-radius:24px;
-      background:#8d526b;
-      color:white;
-      font:500 14px sans-serif;
-      text-align:center;
-      box-shadow:0 5px 20px #8d526b33;
-      opacity:0;
-      transition:all .25s ease;
-      pointer-events:none;
-    `;
+    toast.id = "toast";
+    toast.className = "toast";
     document.body.appendChild(toast);
   }
 
   toast.textContent = message;
-  toast.style.opacity = "1";
-  toast.style.transform = "translateX(-50%) translateY(0)";
+  toast.style.display = "block";
 
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => {
-    toast.style.opacity = "0";
-    toast.style.transform = "translateX(-50%) translateY(10px)";
+  clearTimeout(showToast.timeout);
+  showToast.timeout = setTimeout(() => {
+    toast.style.display = "none";
   }, 2600);
 }
 
-function emptyMessage(message) {
-  return `<p class="empty-message" style="text-align:center;padding:16px;color:#a47b8c;">${escapeHTML(message)}</p>`;
+function emptyMessage(message = "Nothing here yet. Add something lovely! ♡") {
+  return `<div class="empty-state">${escapeHTML(message)}</div>`;
 }
 
-function renderList(containerId, items, removeFunction, emptyText = "Nothing here yet 🌸") {
+function renderList(containerId, items, formatter, emptyText) {
   const container = $(containerId);
   if (!container) return;
 
-  if (!items.length) {
-    container.innerHTML = emptyMessage(emptyText);
-    return;
-  }
-
-  container.innerHTML = items.map((item, index) => {
-    const text = typeof item === "string" ? item : item.text || item.name || "";
-    const done = typeof item === "object" && item.done;
-
-    return `
-      <div class="planner-list-item ${done ? "completed" : ""}">
-        <span>${escapeHTML(text)}</span>
-        <button type="button" aria-label="Delete item"
-          onclick="${removeFunction}(${index})">×</button>
-      </div>
-    `;
-  }).join("");
+  container.innerHTML = items.length
+    ? items.map(formatter).join("")
+    : emptyMessage(emptyText);
 }
 
-function addTextItem(key, inputId, containerId, emptyText) {
-  const input = $(inputId);
-  if (!input || !input.value.trim()) {
-    showToast("Write something first, lovely 🌷");
-    return;
-  }
-
+function addToList(key, value) {
   const items = getArray(key);
-  items.push({
+  items.unshift({
     id: uid(),
-    text: input.value.trim(),
-    date: todayKey(),
-    done: false
+    text: value,
+    created: new Date().toISOString()
   });
-
   save(key, items);
-  input.value = "";
-  renderTextItems(key, containerId, emptyText);
-  renderHome();
-  showToast("Added to your planner ♡");
+  return items;
 }
 
-function renderTextItems(key, containerId, emptyText) {
-  const items = getArray(key);
-  const container = $(containerId);
-  if (!container) return;
-
-  if (!items.length) {
-    container.innerHTML = emptyMessage(emptyText || "Nothing here yet 🌸");
-    return;
-  }
-
-  container.innerHTML = items.map((item, index) => `
-    <div class="planner-list-item ${item.done ? "completed" : ""}">
-      <label style="display:flex;align-items:center;gap:10px;flex:1;">
-        <input type="checkbox" ${item.done ? "checked" : ""}
-          onchange="toggleTextItem('${key}',${index})">
-        <span>${escapeHTML(item.text || item.name || "")}</span>
-      </label>
-      <button type="button" onclick="deleteTextItem('${key}',${index})"
-        aria-label="Delete">×</button>
-    </div>
-  `).join("");
-}
-
-function toggleTextItem(key, index) {
-  const items = getArray(key);
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  save(key, items);
-  renderEverything();
-}
-
-function deleteTextItem(key, index) {
-  const items = getArray(key);
-  items.splice(index, 1);
-  save(key, items);
-  renderEverything();
+function deleteFromList(key, id, renderFunction) {
+  if (!confirm("Delete this item?")) return;
+  save(key, getArray(key).filter(item => item.id !== id));
+  if (renderFunction) renderFunction();
   showToast("Removed ♡");
 }
 
-/* ---------------------------------------------------------
-   2. NAVIGATION
---------------------------------------------------------- */
-
-function switchTab(name, button) {
-  const tabs = [
-    "home", "calendar", "daily", "goals", "study",
-    "deen", "wellness", "week", "budget", "journal",
-    "lifestyle", "sync"
-  ];
-
-  tabs.forEach(tab => {
-    const section = $("tab-" + tab);
-    if (section) section.classList.toggle("active", tab === name);
-  });
-
-  document.querySelectorAll(".bottom-nav button").forEach(navButton => {
-    const onclick = navButton.getAttribute("onclick") || "";
-    const isActive = onclick.includes("'" + name + "'");
-    navButton.classList.toggle("active", isActive);
-    navButton.setAttribute("aria-current", isActive ? "page" : "false");
-  });
-
-  if (button) button.classList.add("active");
-
-  save("lastTab", name);
-
-  if (name === "home") renderHome();
-  if (name === "calendar") renderCalendar();
-  if (name === "goals") renderGoalsCentre();
-  if (name === "study") renderStudy();
-  if (name === "journal") renderJournal();
-  if (name === "lifestyle") renderLifestyle();
-  if (name === "deen") renderDeen();
-  if (name === "wellness") renderWellness();
-  if (name === "week") renderWeek();
-  if (name === "budget") renderBudget();
+function toggleArrayItem(key, id, renderFunction) {
+  const items = getArray(key).map(item =>
+    item.id === id ? { ...item, done: !item.done } : item
+  );
+  save(key, items);
+  if (renderFunction) renderFunction();
 }
 
-/* ---------------------------------------------------------
-   3. DAILY PLANNER
---------------------------------------------------------- */
+/* =========================================================
+   2. NAVIGATION
+   ========================================================= */
 
-function addGoal() {
-  const input = $("goalInput") || $("dailyGoalInput");
-  if (!input || !input.value.trim()) {
-    showToast("Add a little goal first 🌸");
-    return;
+const tabNames = [
+  "home", "calendar", "daily", "goals", "study", "deen",
+  "wellness", "week", "budget", "journal", "lifestyle", "sync"
+];
+
+function switchTab(tab, button) {
+  if (!tabNames.includes(tab)) return;
+
+  document.querySelectorAll(".tab-content").forEach(section => {
+    section.classList.remove("active");
+    section.style.display = "none";
+  });
+
+  const target = $("tab-" + tab);
+  if (target) {
+    target.style.display = "block";
+    target.classList.add("active");
   }
 
-  const goals = getArray("goals");
-  goals.push({
-    id: uid(),
-    text: input.value.trim(),
-    date: todayKey(),
-    done: false
-  });
+  document.querySelectorAll(".bottom-nav button, #bottomNav button, nav.bottom-nav button")
+    .forEach(item => item.classList.remove("active"));
 
-  save("goals", goals);
-  input.value = "";
-  renderAll();
-  renderHome();
-  showToast("A little goal added ♡");
+  if (button) {
+    button.classList.add("active");
+  } else {
+    const navButton = document.querySelector(
+      `[onclick*="switchTab('${tab}'"]`
+    );
+    if (navButton) navButton.classList.add("active");
+  }
+
+  save("lastTab", tab);
+
+  if (tab === "home") renderHome();
+  if (tab === "calendar") renderCalendar();
+  if (tab === "deen") renderDeen();
+  if (tab === "budget") renderBudget();
 }
 
-function toggleGoal(index) {
-  const goals = getArray("goals");
-  if (!goals[index]) return;
+/* =========================================================
+   3. DAILY TASKS
+   ========================================================= */
 
-  goals[index].done = !goals[index].done;
-  save("goals", goals);
-  renderAll();
+function addGoal() {
+  const text = inputValue("goalInput", "dailyGoalInput", "taskInput");
+  if (!text) return showToast("Write a little task first ♡");
+
+  const items = getArray("dailyGoals");
+  items.push({ id: uid(), text, done: false, date: todayKey() });
+  save("dailyGoals", items);
+
+  clearInput("goalInput", "dailyGoalInput", "taskInput");
+  renderGoals();
   renderHome();
-
-  showToast(goals[index].done ? "Well done, lovely! ✨" : "Goal reopened");
+  showToast("Task added 🌸");
 }
 
-function deleteGoal(index) {
-  const goals = getArray("goals");
-  goals.splice(index, 1);
-  save("goals", goals);
-  renderAll();
+function toggleGoal(id) {
+  const items = getArray("dailyGoals").map(item =>
+    item.id === id ? { ...item, done: !item.done } : item
+  );
+  save("dailyGoals", items);
+  renderGoals();
+  renderHome();
+}
+
+function deleteGoal(id) {
+  deleteFromList("dailyGoals", id, renderGoals);
   renderHome();
 }
 
 function renderGoals() {
-  const container = $("goalsList") || $("dailyGoals");
-  if (!container) return;
+  const items = getArray("dailyGoals");
+  const todayItems = items.filter(item => item.date === todayKey());
 
-  const goals = getArray("goals");
-  if (!goals.length) {
-    container.innerHTML = emptyMessage("Your little goals will appear here 🌷");
-    return;
-  }
-
-  container.innerHTML = goals.map((goal, index) => `
-    <div class="planner-list-item ${goal.done ? "completed" : ""}">
-      <label style="display:flex;gap:10px;align-items:center;flex:1;">
-        <input type="checkbox" ${goal.done ? "checked" : ""}
-          onchange="toggleGoal(${index})">
-        <span>${escapeHTML(goal.text || goal)}</span>
-      </label>
-      <button type="button" onclick="deleteGoal(${index})">×</button>
-    </div>
-  `).join("");
+  renderList(
+    "goalsList",
+    todayItems,
+    item => `
+      <div class="planner-list-item">
+        <input type="checkbox" ${item.done ? "checked" : ""}
+          onchange="toggleGoal('${item.id}')">
+        <span style="${item.done ? "text-decoration:line-through;opacity:.6;" : ""}">
+          ${escapeHTML(item.text)}
+        </span>
+        <button class="danger" onclick="deleteGoal('${item.id}')">×</button>
+      </div>`,
+    "Your daily task list is waiting for you ♡"
+  );
 }
 
 function addTimetable() {
-  const task = $("ttTask");
-  const start = $("ttStart");
-  const end = $("ttEnd");
+  const task = inputValue("ttTask");
+  const start = inputValue("ttStart");
+  const end = inputValue("ttEnd");
 
-  if (!task || !task.value.trim()) {
-    showToast("Add a timetable activity first 🌸");
-    return;
-  }
+  if (!task) return showToast("Add a timetable activity first ♡");
 
   const items = getArray("timetable");
-  items.push({
-    id: uid(),
-    task: task.value.trim(),
-    start: start?.value || "",
-    end: end?.value || "",
-    date: todayKey(),
-    done: false
-  });
-
+  items.push({ id: uid(), task, start, end, date: todayKey() });
   save("timetable", items);
-  task.value = "";
-  if (start) start.value = "";
-  if (end) end.value = "";
 
+  clearInput("ttTask", "ttStart", "ttEnd");
   renderTimetable();
-  showToast("Added to your day ♡");
+  showToast("Added to your timetable ♡");
+}
+
+function deleteTimetable(id) {
+  deleteFromList("timetable", id, renderTimetable);
 }
 
 function renderTimetable() {
-  const container = $("timetableList") || $("dailyTimetable");
-  if (!container) return;
+  const items = getArray("timetable").filter(item => item.date === todayKey());
 
-  const items = getArray("timetable");
-  if (!items.length) {
-    container.innerHTML = emptyMessage("Your timetable is waiting for you 🌷");
-    return;
-  }
-
-  container.innerHTML = items.map((item, index) => `
-    <div class="planner-list-item ${item.done ? "completed" : ""}">
-      <label style="display:flex;gap:10px;align-items:center;flex:1;">
-        <input type="checkbox" ${item.done ? "checked" : ""}
-          onchange="toggleTimetable(${index})">
-        <span>
-          <strong>${escapeHTML(item.task)}</strong>
-          <small style="display:block;color:#a47b8c;">
-            ${escapeHTML(item.start)} ${item.end ? "– " + escapeHTML(item.end) : ""}
-          </small>
-        </span>
-      </label>
-      <button type="button" onclick="deleteTimetable(${index})">×</button>
+  renderList("timetableList", items, item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.start)}${item.end ? " – " + escapeHTML(item.end) : ""}</span>
+      <strong>${escapeHTML(item.task)}</strong>
+      <button class="danger" onclick="deleteTimetable('${item.id}')">×</button>
     </div>
-  `).join("");
-}
-
-function toggleTimetable(index) {
-  const items = getArray("timetable");
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  save("timetable", items);
-  renderTimetable();
-  renderHome();
-}
-
-function deleteTimetable(index) {
-  const items = getArray("timetable");
-  items.splice(index, 1);
-  save("timetable", items);
-  renderTimetable();
-  renderHome();
+  `);
 }
 
 function addMeal() {
-  const input = $("mealInput") || $("mealsInput");
-  if (!input || !input.value.trim()) {
-    showToast("Add a meal idea first 🍓");
-    return;
-  }
+  const text = inputValue("mealInput", "mealName");
+  if (!text) return showToast("Add a meal first ♡");
 
-  const meals = getArray("meals");
-  meals.push({ id: uid(), text: input.value.trim(), date: todayKey() });
-  save("meals", meals);
-  input.value = "";
+  const type = inputValue("mealType") || "Meal";
+  const items = getArray("meals");
+  items.push({ id: uid(), text, type, date: todayKey() });
+  save("meals", items);
+
+  clearInput("mealInput", "mealName");
   renderMeals();
+  showToast("Meal added 🍓");
+}
+
+function deleteMeal(id) {
+  deleteFromList("meals", id, renderMeals);
 }
 
 function renderMeals() {
-  renderTextItems("meals", "mealList", "Your meal ideas will appear here 🍓");
+  const items = getArray("meals").filter(item => item.date === todayKey());
+
+  renderList("mealList", items, item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.type)}</span>
+      <strong>${escapeHTML(item.text)}</strong>
+      <button class="danger" onclick="deleteMeal('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function addGratitude() {
-  const input = $("gratitudeInput");
-  if (!input || !input.value.trim()) {
-    showToast("Write one little thing you're grateful for ♡");
-    return;
-  }
+  const text = inputValue("gratitudeInput");
+  if (!text) return showToast("Write something you're grateful for ♡");
 
-  const items = getArray("gratitude");
-  items.unshift({
-    id: uid(),
-    text: input.value.trim(),
-    date: todayKey()
-  });
+  const items = getArray("dailyGratitude");
+  items.unshift({ id: uid(), text, date: todayKey() });
+  save("dailyGratitude", items);
 
-  save("gratitude", items);
-  input.value = "";
+  clearInput("gratitudeInput");
   renderGratitude();
-  showToast("A lovely memory saved 🌸");
+  showToast("A little gratitude saved ♡");
+}
+
+function deleteGratitude(id) {
+  deleteFromList("dailyGratitude", id, renderGratitude);
 }
 
 function renderGratitude() {
-  renderTextItems("gratitude", "gratitudeList", "Your gratitude notes will live here ♡");
+  const items = getArray("dailyGratitude").filter(item => item.date === todayKey());
+
+  renderList("gratitudeList", items, item => `
+    <div class="planner-list-item">
+      <span>♡ ${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteGratitude('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function saveMindset() {
-  const input = $("mindsetInput");
-  if (!input) return;
-  save("mindset", input.value);
-  showToast("Your affirmation has been saved ✨");
+  const text = inputValue("mindsetInput");
+  save("mindset_" + todayKey(), text);
+  showToast("Your thoughts have been saved ♡");
 }
 
 function loadMindset() {
-  const input = $("mindsetInput");
-  if (input) input.value = load("mindset", "");
+  const element = $("mindsetInput");
+  if (element) element.value = load("mindset_" + todayKey(), "");
 }
 
-function saveMood(value) {
-  const mood = value || $("moodSelect")?.value || $("moodInput")?.value;
-  if (!mood) {
-    showToast("Choose how you're feeling today 🌷");
-    return;
-  }
+function saveMood() {
+  const mood = inputValue("moodSelect", "dailyMood", "checkinMood");
+  if (!mood) return showToast("Choose your mood first ♡");
 
-  const history = getArray("mood");
-  history.unshift({ mood, date: todayKey() });
-  save("mood", history);
+  const items = getArray("moodHistory");
+  items.unshift({ id: uid(), mood, date: todayKey() });
+  save("moodHistory", items);
   renderMood();
-  showToast("Check-in saved. Be gentle with yourself ♡");
+  showToast("Mood saved ♡");
 }
 
 function renderMood() {
-  const container = $("moodHistory");
-  if (!container) return;
-
-  const history = getArray("mood");
-  container.innerHTML = history.length
-    ? history.slice(0, 7).map(item => `
-        <div class="planner-list-item">
-          <span>${escapeHTML(item.mood)}</span>
-          <small>${formatDate(item.date)}</small>
-        </div>
-      `).join("")
-    : emptyMessage("Your mood check-ins will appear here ♡");
+  const items = getArray("moodHistory");
+  renderList("moodHistory", items, item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.mood)}</span>
+      <small>${formatDate(item.date)}</small>
+    </div>
+  `);
 }
 
 function addReminder() {
-  const input = $("reminderInput");
-  if (!input || !input.value.trim()) {
-    showToast("Write a reminder first 🌸");
-    return;
-  }
+  const text = inputValue("reminderInput");
+  if (!text) return showToast("Write a reminder first ♡");
 
-  const reminders = getArray("reminders");
-  reminders.push({
-    id: uid(),
-    text: input.value.trim(),
-    date: todayKey(),
-    done: false
-  });
+  const items = getArray("reminders");
+  items.unshift({ id: uid(), text, date: todayKey(), done: false });
+  save("reminders", items);
 
-  save("reminders", reminders);
-  input.value = "";
+  clearInput("reminderInput");
   renderReminders();
+  showToast("Reminder saved ♡");
+}
+
+function toggleReminder(id) {
+  toggleArrayItem("reminders", id, renderReminders);
+}
+
+function deleteReminder(id) {
+  deleteFromList("reminders", id, renderReminders);
 }
 
 function renderReminders() {
-  renderTextItems("reminders", "reminderList", "No reminders yet 🌷");
+  renderList("reminderList", getArray("reminders"), item => `
+    <div class="planner-list-item">
+      <input type="checkbox" ${item.done ? "checked" : ""}
+        onchange="toggleReminder('${item.id}')">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteReminder('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function shareWin() {
-  const input = $("winInput");
-  if (!input || !input.value.trim()) {
-    showToast("Write down your little win first ✨");
-    return;
-  }
+  const text = inputValue("winInput");
+  if (!text) return showToast("Add a little win first ♡");
 
-  const wins = getArray("wins");
-  wins.unshift({ text: input.value.trim(), date: todayKey() });
-  save("wins", wins);
-  input.value = "";
-  showToast("Your win has been saved. Celebrate it! 🎀");
+  const items = getArray("dailyWins");
+  items.unshift({ id: uid(), text, date: todayKey() });
+  save("dailyWins", items);
+  clearInput("winInput");
+  renderHome();
+  showToast("Your win has been saved! ✨");
 }
 
-/* ---------------------------------------------------------
+/* =========================================================
    4. WATER TRACKER
---------------------------------------------------------- */
+   ========================================================= */
+
+function waterCount() {
+  return getNumber("water_" + todayKey(), 0);
+}
+
+function waterGoal() {
+  return getNumber("waterGoal", 8);
+}
 
 function changeWater(amount) {
-  const current = getNumber("water", 0);
-  const next = Math.max(0, current + amount);
-  save("water", next);
+  const next = Math.max(0, waterCount() + amount);
+  save("water_" + todayKey(), next);
   renderWater();
 }
 
 function addWater() {
   changeWater(1);
+  showToast("A little hydration 💧");
 }
 
 function removeWater() {
@@ -535,34 +452,40 @@ function removeWater() {
 }
 
 function setWaterGoal() {
-  const input = $("waterGoalInput");
-  const value = Number(input?.value);
+  const value = Number(inputValue("waterGoalInput"));
   if (!Number.isFinite(value) || value < 1) {
-    showToast("Enter a water goal greater than zero 💧");
-    return;
+    return showToast("Choose a valid water goal");
   }
 
   save("waterGoal", value);
   renderWater();
-  showToast("Water goal updated 💗");
+  showToast("Water goal updated ♡");
 }
 
 function renderWater() {
-  const count = getNumber("water", 0);
-  const goal = getNumber("waterGoal", 8);
-  const countEl = $("waterCount");
+  const count = waterCount();
+  const goal = waterGoal();
+  const percentage = Math.min(100, Math.round((count / goal) * 100));
+
+  const countElement = $("waterCount");
+  if (countElement) countElement.textContent = count;
+
   const progress = $("waterProgress");
+  if (progress) {
+    progress.style.width = percentage + "%";
+    progress.textContent = percentage + "%";
+  }
 
-  if (countEl) countEl.textContent = count;
-  if (progress) progress.style.width = Math.min(100, count / goal * 100) + "%";
+  const goalInput = $("waterGoalInput");
+  if (goalInput && !goalInput.value) goalInput.value = goal;
 
-  const goalEl = $("waterGoal");
-  if (goalEl) goalEl.textContent = goal;
+  const display = $("waterDisplay");
+  if (display) display.textContent = `${count} / ${goal} glasses`;
 }
 
-/* ---------------------------------------------------------
+/* =========================================================
    5. POMODORO TIMER
---------------------------------------------------------- */
+   ========================================================= */
 
 let pomodoroSeconds = 25 * 60;
 let pomodoroInterval = null;
@@ -571,508 +494,422 @@ let pomodoroRunning = false;
 function updatePomodoroDisplay() {
   const minutes = Math.floor(pomodoroSeconds / 60);
   const seconds = pomodoroSeconds % 60;
-  const display = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const text = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
-  const element = $("pomodoroTimer") || $("timerDisplay");
-  if (element) element.textContent = display;
+  const display = getInput("pomodoroTimer", "timerDisplay");
+  if (display) display.textContent = text;
+}
+
+function setPomodoro() {
+  const minutes = Number(inputValue("pomodoroMinutes")) || 25;
+  if (minutes < 1 || minutes > 180) {
+    return showToast("Choose between 1 and 180 minutes");
+  }
+
+  pausePomodoro();
+  pomodoroSeconds = minutes * 60;
+  updatePomodoroDisplay();
 }
 
 function startPomodoro() {
   if (pomodoroRunning) return;
+
   pomodoroRunning = true;
-
   pomodoroInterval = setInterval(() => {
-    pomodoroSeconds--;
-    updatePomodoroDisplay();
-
-    if (pomodoroSeconds <= 0) {
-      clearInterval(pomodoroInterval);
-      pomodoroRunning = false;
-      pomodoroSeconds = 0;
+    if (pomodoroSeconds > 0) {
+      pomodoroSeconds--;
       updatePomodoroDisplay();
+    } else {
+      pausePomodoro();
       showToast("Focus session complete! Take a little break 🌸");
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("Productive 🌸", { body: "Your focus session is complete!" });
-      }
     }
   }, 1000);
 }
 
 function pausePomodoro() {
-  clearInterval(pomodoroInterval);
   pomodoroRunning = false;
+  clearInterval(pomodoroInterval);
+  pomodoroInterval = null;
 }
 
 function resetPomodoro() {
   pausePomodoro();
-  const minutes = Number($("pomodoroMinutes")?.value || 25);
-  pomodoroSeconds = Math.max(1, minutes) * 60;
+  const minutes = Number(inputValue("pomodoroMinutes")) || 25;
+  pomodoroSeconds = minutes * 60;
   updatePomodoroDisplay();
 }
 
-function setPomodoro(minutes) {
-  pausePomodoro();
-  pomodoroSeconds = Math.max(1, Number(minutes) || 25) * 60;
-  updatePomodoroDisplay();
-}
-
-/* ---------------------------------------------------------
+/* =========================================================
    6. HOME DASHBOARD
---------------------------------------------------------- */
+   ========================================================= */
 
 function renderHome() {
-  const goals = getArray("goals");
-  const todayGoals = goals.filter(goal => !goal.date || goal.date === todayKey());
-  const completed = todayGoals.filter(goal => goal.done).length;
-  const total = todayGoals.length;
-  const percentage = total ? Math.round(completed / total * 100) : 0;
+  const tasks = getArray("dailyGoals").filter(item => item.date === todayKey());
+  const completed = tasks.filter(item => item.done).length;
+  const percentage = tasks.length
+    ? Math.round((completed / tasks.length) * 100)
+    : 0;
 
-  const progressText = $("homeProgress");
-  if (progressText) progressText.textContent = percentage + "%";
+  const progress = $("homeProgress");
+  if (progress) progress.textContent = percentage + "%";
 
-  const progressBar = $("homeProgressBar");
-  if (progressBar) progressBar.style.width = percentage + "%";
+  const bar = $("homeProgressBar");
+  if (bar) bar.style.width = percentage + "%";
 
-  const dateElement = $("todayDate");
-  if (dateElement) dateElement.textContent = todayLabel();
+  const date = $("todayDate");
+  if (date) date.textContent = todayLabel();
+
+  renderList("homeTasks", tasks, item => `
+    <div class="planner-list-item">
+      <span>${item.done ? "♡" : "○"} ${escapeHTML(item.text)}</span>
+    </div>
+  `, "No tasks yet. Add a little task to begin ♡");
+
+  const upcoming = getArray("calendarEvents")
+    .filter(item => item.date && item.date >= todayKey())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 4);
+
+  renderList("homeUpcoming", upcoming, item => `
+    <div class="planner-list-item">
+      <span>♡ ${escapeHTML(item.title)}</span>
+      <small>${formatDate(item.date)}</small>
+    </div>
+  `, "No upcoming events.");
+
+  const wins = getArray("dailyWins").filter(item => item.date === todayKey());
+  renderList("homeAchievements", wins, item => `
+    <div class="planner-list-item">✨ ${escapeHTML(item.text)}</div>
+  `, "Your little wins will appear here.");
 
   const affirmation = $("dailyAffirmation");
-  if (affirmation) {
-    const affirmations = [
-      "You are allowed to grow at your own pace. 🌷",
-      "Little steps still move you forward. ♡",
-      "You deserve a life that feels as lovely as it looks.",
-      "You don't have to do everything today.",
-      "Give yourself the same kindness you give others.",
-      "Your best is enough, even on quieter days.",
-      "One thing at a time, lovely. You've got this."
-    ];
-
-    const dayIndex = Math.floor(Date.now() / 86400000) % affirmations.length;
-    affirmation.textContent = affirmations[dayIndex];
-  }
-
-  const taskContainer = $("homeTasks");
-  if (taskContainer) {
-    const remaining = todayGoals.filter(goal => !goal.done);
-    taskContainer.innerHTML = remaining.length
-      ? remaining.slice(0, 5).map(goal => `
-          <div class="planner-list-item">
-            <span>${escapeHTML(goal.text)}</span>
-          </div>
-        `).join("")
-      : emptyMessage("Your little task list is clear. Enjoy the breathing space ♡");
-  }
-
-  const upcoming = $("homeUpcoming");
-  if (upcoming) {
-    const events = getArray("calendarEvents")
-      .filter(event => event.date && event.date >= todayKey())
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(0, 4);
-
-    upcoming.innerHTML = events.length
-      ? events.map(event => `
-          <div class="planner-list-item">
-            <span>${escapeHTML(event.title)}</span>
-            <small>${formatDate(event.date)}</small>
-          </div>
-        `).join("")
-      : emptyMessage("No upcoming dates. Add something lovely to look forward to ♡");
+  if (affirmation && !affirmation.textContent.trim()) {
+    affirmation.textContent = "You are allowed to grow at your own pace. ♡";
   }
 }
 
-/* ---------------------------------------------------------
-   7. CALENDAR & IMPORTANT DATES
---------------------------------------------------------- */
+/* =========================================================
+   7. CALENDAR AND EVENTS
+   ========================================================= */
 
 let calendarMonth = new Date().getMonth();
 let calendarYear = new Date().getFullYear();
 
-function changeCalendarMonth(direction) {
-  calendarMonth += direction;
+function addCalendarEvent() {
+  const title = inputValue("eventTitle", "calendarEventTitle");
+  const date = inputValue("eventDate", "calendarEventDate");
+  const type = inputValue("eventType") || "Event";
 
-  if (calendarMonth > 11) {
-    calendarMonth = 0;
-    calendarYear++;
-  } else if (calendarMonth < 0) {
+  if (!title || !date) {
+    return showToast("Add an event name and date ♡");
+  }
+
+  const items = getArray("calendarEvents");
+  items.push({ id: uid(), title, date, type });
+  save("calendarEvents", items);
+
+  clearInput("eventTitle", "calendarEventTitle");
+  clearInput("eventDate", "calendarEventDate");
+
+  renderCalendar();
+  renderHome();
+  showToast("Event added to your calendar ♡");
+}
+
+function deleteCalendarEvent(id) {
+  deleteFromList("calendarEvents", id, renderCalendar);
+  renderHome();
+}
+
+function previousMonth() {
+  calendarMonth--;
+  if (calendarMonth < 0) {
     calendarMonth = 11;
     calendarYear--;
   }
-
   renderCalendar();
 }
 
-function addCalendarEvent() {
-  const titleInput = $("eventTitle") || $("calendarEventTitle");
-  const dateInput = $("eventDate") || $("calendarEventDate");
-
-  if (!titleInput?.value.trim() || !dateInput?.value) {
-    showToast("Add an event name and date 📅");
-    return;
+function nextMonth() {
+  calendarMonth++;
+  if (calendarMonth > 11) {
+    calendarMonth = 0;
+    calendarYear++;
   }
-
-  const events = getArray("calendarEvents");
-  events.push({
-    id: uid(),
-    title: titleInput.value.trim(),
-    date: dateInput.value,
-    type: $("eventType")?.value || "Personal"
-  });
-
-  save("calendarEvents", events);
-  titleInput.value = "";
-  dateInput.value = "";
   renderCalendar();
-  renderHome();
-  showToast("Important date saved ♡");
-}
-
-function deleteCalendarEvent(index) {
-  const events = getArray("calendarEvents");
-  events.splice(index, 1);
-  save("calendarEvents", events);
-  renderCalendar();
-  renderHome();
 }
 
 function renderCalendar() {
-  const calendar = $("calendarApp");
-  const eventList = $("calendarEvents");
+  const container = $("calendarApp");
+  if (!container) {
+    renderCalendarEvents();
+    return;
+  }
 
-  if (calendar) {
-    const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
-    const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-    const events = getArray("calendarEvents");
+  const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+  const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
 
-    const monthTitle = new Date(calendarYear, calendarMonth).toLocaleDateString(undefined, {
-      month: "long",
-      year: "numeric"
-    });
+  const monthName = new Date(calendarYear, calendarMonth)
+    .toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-    calendar.innerHTML = `
-      <div class="calendar-heading" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <button type="button" onclick="changeCalendarMonth(-1)">‹</button>
-        <strong>${monthTitle}</strong>
-        <button type="button" onclick="changeCalendarMonth(1)">›</button>
-      </div>
-      <div class="calendar-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;">
-        ${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(day => `<small>${day}</small>`).join("")}
-        ${Array.from({ length: firstDay }, () => `<span></span>`).join("")}
-        ${Array.from({ length: daysInMonth }, (_, index) => {
-          const day = index + 1;
-          const date = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-          const hasEvent = events.some(event => event.date === date);
-          const isToday = date === todayKey();
+  let html = `
+    <div class="calendar-heading">
+      <button class="secondary" onclick="previousMonth()">‹</button>
+      <strong>${monthName}</strong>
+      <button class="secondary" onclick="nextMonth()">›</button>
+    </div>
+    <div class="calendar-grid">
+      ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        .map(day => `<div class="calendar-day"><strong>${day}</strong></div>`).join("")}
+  `;
 
-          return `
-            <button type="button"
-              onclick="selectCalendarDate('${date}')"
-              style="min-height:38px;border-radius:12px;${isToday ? "background:#f2c6d8;font-weight:bold;" : ""}${hasEvent ? "border:2px solid #d99bb6;" : ""}">
-              ${day}${hasEvent ? " ♡" : ""}
-            </button>
-          `;
-        }).join("")}
-      </div>
+  for (let i = 0; i < firstDay; i++) {
+    html += `<div></div>`;
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateKey = [
+      calendarYear,
+      String(calendarMonth + 1).padStart(2, "0"),
+      String(day).padStart(2, "0")
+    ].join("-");
+
+    const hasEvent = getArray("calendarEvents").some(item => item.date === dateKey);
+    const isToday = dateKey === todayKey();
+
+    html += `
+      <button class="calendar-day ${isToday ? "today" : ""}"
+        onclick="selectCalendarDate('${dateKey}')">
+        ${day}${hasEvent ? " ♡" : ""}
+      </button>
     `;
   }
 
-  if (eventList) {
-    const events = getArray("calendarEvents").sort((a, b) => a.date.localeCompare(b.date));
-
-    eventList.innerHTML = events.length
-      ? events.map((event, index) => `
-          <div class="planner-list-item">
-            <span>
-              <strong>${escapeHTML(event.title)}</strong>
-              <small style="display:block;color:#a47b8c;">
-                ${formatDate(event.date)} · ${escapeHTML(event.type || "Personal")}
-              </small>
-            </span>
-            <button type="button" onclick="deleteCalendarEvent(${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("No important dates saved yet 🌸");
-  }
+  html += "</div>";
+  container.innerHTML = html;
+  renderCalendarEvents();
 }
 
 function selectCalendarDate(date) {
-  const input = $("eventDate") || $("calendarEventDate");
-  if (input) input.value = date;
-  showToast("Date selected: " + formatDate(date));
+  const dateInput = getInput("eventDate", "calendarEventDate");
+  if (dateInput) dateInput.value = date;
+  showToast("Selected " + formatDate(date));
 }
 
-/* ---------------------------------------------------------
-   8. GOALS CENTRE & ACHIEVEMENTS
---------------------------------------------------------- */
+function renderCalendarEvents() {
+  const items = getArray("calendarEvents")
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  renderList("calendarEvents", items, item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.type || "Event")}</span>
+      <strong>${escapeHTML(item.title)}</strong>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteCalendarEvent('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   8. GOALS CENTRE AND YEARLY GOALS
+   ========================================================= */
 
 function addBigGoal() {
-  const input = $("bigGoalInput") || $("goalCentreInput");
-  if (!input?.value.trim()) {
-    showToast("Give your goal a name first 🌷");
-    return;
-  }
+  const text = inputValue("bigGoalInput", "goalCentreInput");
+  if (!text) return showToast("Write a goal first ♡");
 
-  const goals = getArray("bigGoals");
-  goals.push({
-    id: uid(),
-    text: input.value.trim(),
-    progress: 0,
-    created: todayKey()
-  });
+  const items = getArray("bigGoals");
+  items.push({ id: uid(), text, done: false, created: todayKey() });
+  save("bigGoals", items);
 
-  save("bigGoals", goals);
-  input.value = "";
-  renderGoalsCentre();
-  showToast("A new dream added to your goals ♡");
+  clearInput("bigGoalInput", "goalCentreInput");
+  renderBigGoals();
+  showToast("Big goal added ✨");
 }
 
-function updateBigGoal(index, value) {
-  const goals = getArray("bigGoals");
-  if (!goals[index]) return;
-
-  goals[index].progress = Math.min(100, Math.max(0, Number(value) || 0));
-  save("bigGoals", goals);
-  renderGoalsCentre();
+function toggleBigGoal(id) {
+  toggleArrayItem("bigGoals", id, renderBigGoals);
 }
 
-function deleteBigGoal(index) {
-  const goals = getArray("bigGoals");
-  goals.splice(index, 1);
-  save("bigGoals", goals);
-  renderGoalsCentre();
+function deleteBigGoal(id) {
+  deleteFromList("bigGoals", id, renderBigGoals);
 }
 
-function renderGoalsCentre() {
-  const container = $("goalsCentre");
-  if (container) {
-    const goals = getArray("bigGoals");
+function renderBigGoals() {
+  renderList("goalsCentre", getArray("bigGoals"), item => `
+    <div class="planner-list-item">
+      <input type="checkbox" ${item.done ? "checked" : ""}
+        onchange="toggleBigGoal('${item.id}')">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteBigGoal('${item.id}')">×</button>
+    </div>
+  `);
 
-    container.innerHTML = goals.length
-      ? goals.map((goal, index) => `
-          <div class="mini-card" style="margin:10px 0;">
-            <div style="display:flex;justify-content:space-between;gap:10px;">
-              <strong>${escapeHTML(goal.text)}</strong>
-              <button type="button" onclick="deleteBigGoal(${index})">×</button>
-            </div>
-            <p>${goal.progress}% complete</p>
-            <input type="range" min="0" max="100" value="${goal.progress}"
-              aria-label="Goal progress"
-              oninput="updateBigGoal(${index},this.value)">
-            <div style="height:8px;border-radius:10px;background:#f4e1e9;overflow:hidden;">
-              <div style="height:100%;width:${goal.progress}%;background:#d99bb6;border-radius:10px;"></div>
-            </div>
-          </div>
-        `).join("")
-      : emptyMessage("Your bigger dreams belong here ✨");
-  }
-
-  const achievements = $("goalAchievements");
-  if (achievements) {
-    const completed = getArray("goals").filter(goal => goal.done).length;
-    const bigGoals = getArray("bigGoals").filter(goal => goal.progress === 100).length;
-
-    achievements.innerHTML = `
-      <div class="mini-card">🌸 Daily tasks completed: <strong>${completed}</strong></div>
-      <div class="mini-card">🎀 Big goals completed: <strong>${bigGoals}</strong></div>
-      <div class="mini-card">✨ Keep showing up for yourself.</div>
-    `;
-  }
+  const completed = getArray("bigGoals").filter(item => item.done);
+  renderList("goalAchievements", completed, item => `
+    <div class="planner-list-item">🏆 ${escapeHTML(item.text)}</div>
+  `, "Your achievements will appear here.");
 }
 
-/* ---------------------------------------------------------
-   9. STUDY CENTRE
---------------------------------------------------------- */
+function addYearlyGoal() {
+  const text = inputValue("yearlyGoalInput");
+  if (!text) return showToast("Add a yearly goal first ♡");
+
+  addToList("yearlyGoals", text);
+  clearInput("yearlyGoalInput");
+  renderYearlyGoals();
+  showToast("Yearly goal saved ♡");
+}
+
+function deleteYearlyGoal(id) {
+  deleteFromList("yearlyGoals", id, renderYearlyGoals);
+}
+
+function renderYearlyGoals() {
+  renderList("yearlyGoalsList", getArray("yearlyGoals"), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteYearlyGoal('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   9. STUDY PLANNER
+   ========================================================= */
 
 function addSubject() {
-  const input = $("subjectInput");
-  if (!input?.value.trim()) {
-    showToast("Enter a subject name 📚");
-    return;
-  }
+  const text = inputValue("subjectInput");
+  if (!text) return showToast("Enter a subject first ♡");
 
-  const subjects = getArray("studySubjects");
-  subjects.push({ id: uid(), name: input.value.trim() });
-  save("studySubjects", subjects);
-  input.value = "";
-  renderStudy();
+  addToList("studySubjects", text);
+  clearInput("subjectInput");
+  renderSubjects();
+  showToast("Subject added 📚");
 }
 
-function deleteSubject(index) {
-  const subjects = getArray("studySubjects");
-  subjects.splice(index, 1);
-  save("studySubjects", subjects);
-  renderStudy();
+function deleteSubject(id) {
+  deleteFromList("studySubjects", id, renderSubjects);
+}
+
+function renderSubjects() {
+  renderList("studySubjects", getArray("studySubjects"), item => `
+    <div class="planner-list-item">
+      <span>📚 ${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteSubject('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function addStudySession() {
-  const title = $("studySessionInput");
-  const date = $("studySessionDate");
+  const text = inputValue("studySessionInput");
+  const date = inputValue("studySessionDate") || todayKey();
+  if (!text) return showToast("Enter a study session first ♡");
 
-  if (!title?.value.trim()) {
-    showToast("Add a study session first 📖");
-    return;
-  }
+  const items = getArray("studySessions");
+  items.unshift({ id: uid(), text, date });
+  save("studySessions", items);
 
-  const sessions = getArray("studySessions");
-  sessions.push({
-    id: uid(),
-    title: title.value.trim(),
-    date: date?.value || todayKey(),
-    done: false
-  });
-
-  save("studySessions", sessions);
-  title.value = "";
-  if (date) date.value = "";
-  renderStudy();
+  clearInput("studySessionInput");
+  renderStudySessions();
+  showToast("Study session saved ♡");
 }
 
-function toggleStudySession(index) {
-  const sessions = getArray("studySessions");
-  if (!sessions[index]) return;
-  sessions[index].done = !sessions[index].done;
-  save("studySessions", sessions);
-  renderStudy();
+function deleteStudySession(id) {
+  deleteFromList("studySessions", id, renderStudySessions);
 }
 
-function deleteStudySession(index) {
-  const sessions = getArray("studySessions");
-  sessions.splice(index, 1);
-  save("studySessions", sessions);
-  renderStudy();
+function renderStudySessions() {
+  renderList("studySessions", getArray("studySessions"), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteStudySession('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function addFlashcard() {
-  const question = $("flashcardQuestion");
-  const answer = $("flashcardAnswer");
-
-  if (!question?.value.trim() || !answer?.value.trim()) {
-    showToast("Add both a question and an answer 💗");
-    return;
+  const question = inputValue("flashcardQuestion");
+  const answer = inputValue("flashcardAnswer");
+  if (!question || !answer) {
+    return showToast("Add both a question and an answer ♡");
   }
 
-  const cards = getArray("flashcards");
-  cards.push({
-    id: uid(),
-    question: question.value.trim(),
-    answer: answer.value.trim()
-  });
+  const items = getArray("studyFlashcards");
+  items.push({ id: uid(), question, answer });
+  save("studyFlashcards", items);
 
-  save("flashcards", cards);
-  question.value = "";
-  answer.value = "";
-  renderStudy();
-  showToast("Flashcard saved 📚");
+  clearInput("flashcardQuestion", "flashcardAnswer");
+  renderFlashcards();
+  showToast("Flashcard saved ♡");
 }
 
-function deleteFlashcard(index) {
-  const cards = getArray("flashcards");
-  cards.splice(index, 1);
-  save("flashcards", cards);
-  renderStudy();
+function deleteFlashcard(id) {
+  deleteFromList("studyFlashcards", id, renderFlashcards);
+}
+
+function renderFlashcards() {
+  renderList("studyFlashcards", getArray("studyFlashcards"), item => `
+    <div class="flashcard">
+      <strong>Q: ${escapeHTML(item.question)}</strong>
+      <p>A: ${escapeHTML(item.answer)}</p>
+      <button class="danger" onclick="deleteFlashcard('${item.id}')">Delete</button>
+    </div>
+  `);
 }
 
 function addExam() {
-  const title = $("examTitle");
-  const date = $("examDate");
+  const title = inputValue("examTitle");
+  const date = inputValue("examDate");
+  if (!title || !date) return showToast("Add the exam name and date ♡");
 
-  if (!title?.value.trim() || !date?.value) {
-    showToast("Add an exam name and date 📅");
-    return;
-  }
+  const items = getArray("studyExams");
+  items.push({ id: uid(), title, date });
+  save("studyExams", items);
 
-  const exams = getArray("studyExams");
-  exams.push({ id: uid(), title: title.value.trim(), date: date.value });
-  save("studyExams", exams);
-  title.value = "";
-  date.value = "";
-  renderStudy();
+  clearInput("examTitle", "examDate");
+  renderExams();
+  showToast("Exam countdown saved ♡");
 }
 
-function deleteExam(index) {
-  const exams = getArray("studyExams");
-  exams.splice(index, 1);
-  save("studyExams", exams);
-  renderStudy();
+function deleteExam(id) {
+  deleteFromList("studyExams", id, renderExams);
 }
 
-function renderStudy() {
-  const subjects = $("studySubjects");
-  if (subjects) {
-    const items = getArray("studySubjects");
-    subjects.innerHTML = items.length
-      ? items.map((item, index) => `
-          <div class="planner-list-item">
-            <span>📚 ${escapeHTML(item.name)}</span>
-            <button type="button" onclick="deleteSubject(${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("Add your subjects here 🌸");
-  }
+function renderExams() {
+  renderList("studyExams", getArray("studyExams"), item => {
+    const days = Math.ceil(
+      (new Date(item.date + "T00:00:00") - new Date(todayKey() + "T00:00:00")) /
+      86400000
+    );
 
-  const sessions = $("studySessions");
-  if (sessions) {
-    const items = getArray("studySessions");
-    sessions.innerHTML = items.length
-      ? items.map((item, index) => `
-          <div class="planner-list-item ${item.done ? "completed" : ""}">
-            <label style="display:flex;gap:10px;align-items:center;flex:1;">
-              <input type="checkbox" ${item.done ? "checked" : ""}
-                onchange="toggleStudySession(${index})">
-              <span>${escapeHTML(item.title)}<small style="display:block;">${formatDate(item.date)}</small></span>
-            </label>
-            <button type="button" onclick="deleteStudySession(${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("Your study sessions will appear here 📖");
-  }
-
-  const flashcards = $("studyFlashcards");
-  if (flashcards) {
-    const items = getArray("flashcards");
-    flashcards.innerHTML = items.length
-      ? items.map((item, index) => `
-          <details class="mini-card" style="margin:8px 0;">
-            <summary>${escapeHTML(item.question)}</summary>
-            <p>${escapeHTML(item.answer)}</p>
-            <button type="button" onclick="deleteFlashcard(${index})">Delete card</button>
-          </details>
-        `).join("")
-      : emptyMessage("Create your first revision flashcard ✨");
-  }
-
-  const exams = $("studyExams");
-  if (exams) {
-    const items = getArray("studyExams").sort((a, b) => a.date.localeCompare(b.date));
-    exams.innerHTML = items.length
-      ? items.map((item, index) => {
-          const days = Math.ceil((new Date(item.date + "T12:00:00") - new Date(todayKey() + "T12:00:00")) / 86400000);
-          return `
-            <div class="planner-list-item">
-              <span>
-                <strong>${escapeHTML(item.title)}</strong>
-                <small style="display:block;">${formatDate(item.date)} · ${days < 0 ? "Date passed" : days === 0 ? "Today!" : days + " days to go"}</small>
-              </span>
-              <button type="button" onclick="deleteExam(${index})">×</button>
-            </div>
-          `;
-        }).join("")
-      : emptyMessage("Your exam countdowns will appear here 🎀");
-  }
+    return `
+      <div class="planner-list-item">
+        <strong>${escapeHTML(item.title)}</strong>
+        <span>${days >= 0 ? days + " days to go" : "Date passed"}</span>
+        <small>${formatDate(item.date)}</small>
+        <button class="danger" onclick="deleteExam('${item.id}')">×</button>
+      </div>
+    `;
+  });
 }
 
-/* ---------------------------------------------------------
-   10. DEEN — SALAH, QURAN, DHIKR & MORE
---------------------------------------------------------- */
+/* =========================================================
+   10. DEEN — SHARED HELPERS
+   ========================================================= */
 
-function deenLoad(key, fallback = []) {
+function deenLoad(key, fallback = null) {
   return load("deen_" + key, fallback);
 }
 
 function deenSave(key, value) {
   return save("deen_" + key, value);
 }
+
+/* =========================================================
+   11. SALAH TRACKER
+   ========================================================= */
 
 const salahNames = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 
@@ -1090,1240 +927,1090 @@ function renderSalah() {
   const record = deenLoad("salah_" + todayKey(), {});
 
   container.innerHTML = salahNames.map(name => `
-    <label class="planner-list-item" style="display:flex;align-items:center;gap:10px;">
+    <label class="planner-list-item">
       <input type="checkbox" ${record[name] ? "checked" : ""}
         onchange="toggleSalah('${name}',this.checked)">
       <span>${name}</span>
       <span style="margin-left:auto;">${record[name] ? "♡" : ""}</span>
     </label>
   `).join("");
+
+  const progress = $("salahProgress");
+  if (progress) {
+    const completed = salahNames.filter(name => record[name]).length;
+    progress.textContent = `${completed} / 5 prayers completed`;
+  }
 }
 
+/* =========================================================
+   12. SADAQAH
+   ========================================================= */
+
 function addSadaqah() {
-  const input = $("sadaqahInput");
-  if (!input?.value.trim()) {
-    showToast("Add your sadaqah note 🌙");
-    return;
-  }
+  const text = inputValue("sadaqahInput");
+  if (!text) return showToast("Write your sadaqah first ♡");
 
   const items = deenLoad("sadaqah", []);
-  items.unshift({ text: input.value.trim(), date: todayKey() });
+  items.unshift({ id: uid(), text, date: todayKey() });
   deenSave("sadaqah", items);
-  input.value = "";
-  renderDeen();
+
+  clearInput("sadaqahInput");
+  renderSadaqah();
   showToast("May it be accepted ♡");
 }
 
-function addTahajjud() {
-  const items = deenLoad("tahajjud", []);
-  items.unshift({ date: todayKey(), done: true });
-  deenSave("tahajjud", items);
-  renderDeen();
-  showToast("May your night prayer be accepted 🌙");
+function deleteSadaqah(id) {
+  if (!confirm("Delete this entry?")) return;
+  deenSave("sadaqah", deenLoad("sadaqah", []).filter(item => item.id !== id));
+  renderSadaqah();
 }
+
+function renderSadaqah() {
+  renderList("sadaqahList", deenLoad("sadaqah", []), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteSadaqah('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   13. TAHAJJUD
+   ========================================================= */
+
+function addTahajjud() {
+  const time = inputValue("tahajjudTime");
+  const items = deenLoad("tahajjud", []);
+  items.unshift({ id: uid(), time, date: todayKey() });
+  deenSave("tahajjud", items);
+
+  const checkbox = $("tahajjudCheck");
+  if (checkbox) checkbox.checked = false;
+
+  renderTahajjud();
+  showToast("Tahajjud entry saved ♡");
+}
+
+function renderTahajjud() {
+  renderList("tahajjudList", deenLoad("tahajjud", []), item => `
+    <div class="planner-list-item">
+      <span>♡ ${formatDate(item.date)} ${escapeHTML(item.time || "")}</span>
+    </div>
+  `);
+}
+
+/* =========================================================
+   14. DUAS
+   ========================================================= */
 
 function addDua() {
-  const input = $("duaInput");
-  if (!input?.value.trim()) {
-    showToast("Write your dua first ♡");
-    return;
-  }
+  const text = inputValue("duaInput");
+  if (!text) return showToast("Write a dua first ♡");
 
   const items = deenLoad("duas", []);
-  items.unshift({ id: uid(), text: input.value.trim(), date: todayKey() });
+  items.unshift({ id: uid(), text });
   deenSave("duas", items);
-  input.value = "";
-  renderDeen();
+
+  clearInput("duaInput");
+  renderDuas();
+  showToast("Dua saved ♡");
 }
+
+function deleteDua(id) {
+  if (!confirm("Delete this dua?")) return;
+  deenSave("duas", deenLoad("duas", []).filter(item => item.id !== id));
+  renderDuas();
+}
+
+function renderDuas() {
+  renderList("duaList", deenLoad("duas", []), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteDua('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   15. DEEN GOALS
+   ========================================================= */
 
 function addDeenGoal() {
-  const input = $("deenGoalInput");
-  if (!input?.value.trim()) {
-    showToast("Add a Deen goal 🌙");
-    return;
-  }
+  const text = inputValue("deenGoalInput");
+  if (!text) return showToast("Write a Deen goal first ♡");
 
-  const items = deenLoad("goals", []);
-  items.push({ id: uid(), text: input.value.trim(), done: false });
-  deenSave("goals", items);
-  input.value = "";
-  renderDeen();
+  const items = deenLoad("deenGoals", []);
+  items.push({ id: uid(), text, done: false });
+  deenSave("deenGoals", items);
+
+  clearInput("deenGoalInput");
+  renderDeenGoals();
+  showToast("Deen goal saved ♡");
 }
 
-function toggleDeenGoal(index) {
-  const items = deenLoad("goals", []);
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  deenSave("goals", items);
-  renderDeen();
+function toggleDeenGoal(id) {
+  const items = deenLoad("deenGoals", []).map(item =>
+    item.id === id ? { ...item, done: !item.done } : item
+  );
+  deenSave("deenGoals", items);
+  renderDeenGoals();
 }
 
-function addQuranProgress() {
-  const input = $("quranInput");
-  const amount = Number(input?.value);
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    showToast("Enter the number of pages read 📖");
-    return;
-  }
-
-  const total = Number(deenLoad("quranPages", 0)) + amount;
-  deenSave("quranPages", total);
-  if (input) input.value = "";
-
-  const display = $("quranProgress");
-  if (display) display.textContent = total + " pages read";
-
-  showToast("May the Quran bring you peace ♡");
+function deleteDeenGoal(id) {
+  if (!confirm("Delete this goal?")) return;
+  deenSave("deenGoals", deenLoad("deenGoals", []).filter(item => item.id !== id));
+  renderDeenGoals();
 }
+
+function renderDeenGoals() {
+  renderList("deenGoalsList", deenLoad("deenGoals", []), item => `
+    <div class="planner-list-item">
+      <input type="checkbox" ${item.done ? "checked" : ""}
+        onchange="toggleDeenGoal('${item.id}')">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteDeenGoal('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   16. QURAN PROGRESS
+   ========================================================= */
+
+function saveQuranProgress() {
+  const text = inputValue("quranInput");
+  if (!text) return showToast("Add your Quran progress first ♡");
+
+  const items = deenLoad("quranProgress", []);
+  items.unshift({ id: uid(), text, date: todayKey() });
+  deenSave("quranProgress", items);
+
+  clearInput("quranInput");
+  renderQuranProgress();
+  showToast("Quran progress saved ♡");
+}
+
+function deleteQuranProgress(id) {
+  if (!confirm("Delete this entry?")) return;
+  deenSave("quranProgress", deenLoad("quranProgress", []).filter(item => item.id !== id));
+  renderQuranProgress();
+}
+
+function renderQuranProgress() {
+  renderList("quranProgress", deenLoad("quranProgress", []), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteQuranProgress('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   17. FASTING TRACKER
+   ========================================================= */
 
 function addFast() {
-  const input = $("fastNote");
+  const text = inputValue("fastNote") || "Fasting day";
   const items = deenLoad("fasting", []);
-  items.unshift({
-    date: todayKey(),
-    note: input?.value.trim() || "Fast completed"
-  });
+  items.unshift({ id: uid(), text, date: todayKey() });
   deenSave("fasting", items);
-  if (input) input.value = "";
-  renderDeen();
-  showToast("May your fast be accepted 🌙");
+
+  clearInput("fastNote");
+  renderFasting();
+  showToast("Fasting entry saved ♡");
 }
+
+function deleteFast(id) {
+  if (!confirm("Delete this entry?")) return;
+  deenSave("fasting", deenLoad("fasting", []).filter(item => item.id !== id));
+  renderFasting();
+}
+
+function renderFasting() {
+  renderList("fastingList", deenLoad("fasting", []), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteFast('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   18. HADITH NOTES
+   ========================================================= */
 
 function addHadith() {
-  const quote = $("hadithInput");
-  const source = $("hadithSource");
-  if (!quote?.value.trim()) {
-    showToast("Add the Hadith text first");
-    return;
-  }
+  const text = inputValue("hadithInput", "hadithText");
+  const source = inputValue("hadithSource", "hadithRef");
+
+  if (!text) return showToast("Add a hadith note first ♡");
 
   const items = deenLoad("hadithNotes", []);
-  items.unshift({
-    text: quote.value.trim(),
-    source: source?.value.trim() || "",
-    date: todayKey()
-  });
-
+  items.unshift({ id: uid(), text, source, date: todayKey() });
   deenSave("hadithNotes", items);
-  quote.value = "";
-  if (source) source.value = "";
-  renderDeen();
+
+  clearInput("hadithInput", "hadithText");
+  clearInput("hadithSource", "hadithRef");
+  renderHadithNotes();
+  showToast("Hadith note saved ♡");
 }
 
-function renderDeen() {
-  renderSalah();
-
-  const listMappings = [
-    ["sadaqah", "sadaqahList", "No sadaqah notes yet ♡"],
-    ["duas", "duaList", "Your personal duas will appear here 🌙"],
-    ["goals", "deenGoalsList", "Add a gentle Deen goal 🌸"],
-    ["fasting", "fastingList", "Your fasting notes will appear here 🌙"],
-    ["hadithNotes", "hadithList", "Your saved Hadith notes will appear here 📖"]
-  ];
-
-  listMappings.forEach(([key, id, empty]) => {
-    const container = $(id);
-    if (!container) return;
-
-    const items = deenLoad(key, []);
-    container.innerHTML = items.length
-      ? items.map((item, index) => `
-          <div class="planner-list-item">
-            ${key === "goals"
-              ? `<label style="display:flex;align-items:center;gap:10px;flex:1;"><input type="checkbox" ${item.done ? "checked" : ""} onchange="toggleDeenGoal(${index})"><span>${escapeHTML(item.text)}</span></label>`
-              : `<span>${escapeHTML(item.text || item.note || "")}${item.source ? `<small style="display:block;">${escapeHTML(item.source)}</small>` : ""}<small style="display:block;color:#a47b8c;">${formatDate(item.date)}</small></span>`
-            }
-          </div>
-        `).join("")
-      : emptyMessage(empty);
-  });
-
-  const quran = $("quranProgress");
-  if (quran) quran.textContent = Number(deenLoad("quranPages", 0)) + " pages read";
-
-  renderDhikr();
+function deleteHadith(id) {
+  if (!confirm("Delete this note?")) return;
+  deenSave("hadithNotes", deenLoad("hadithNotes", []).filter(item => item.id !== id));
+  renderHadithNotes();
 }
 
-/* ---------------------------------------------------------
-   11. CUTE DIGITAL TASBIH COUNTER
-   Keeps existing dhikrPhrase and dhikrCount values.
---------------------------------------------------------- */
-
-function currentDhikrPhrase() {
-  return deenLoad("dhikrPhrase", "SubhanAllah");
+function renderHadithNotes() {
+  renderList("hadithList", deenLoad("hadithNotes", []), item => `
+    <div class="planner-list-item">
+      <div>
+        <p>${escapeHTML(item.text)}</p>
+        <small>${escapeHTML(item.source || "")} ${formatDate(item.date)}</small>
+      </div>
+      <button class="danger" onclick="deleteHadith('${item.id}')">×</button>
+    </div>
+  `);
 }
 
-function currentDhikrCount() {
-  return Math.max(0, Number(deenLoad("dhikrCount", 0)) || 0);
+/* Hadith navigation controls: these do not invent hadith text. */
+function prevHadith() {
+  showToast("Add verified hadith content to browse it ♡");
 }
 
-function currentDhikrTarget() {
-  return Math.max(1, Number(deenLoad("dhikrTarget", 33)) || 33);
+function nextHadith() {
+  showToast("Add verified hadith content to browse it ♡");
 }
 
-function changeDhikrPhrase(value) {
-  if (value === "custom") {
-    const customInput = $("customDhikr");
-    if (customInput) {
-      customInput.hidden = false;
-      customInput.style.display = "block";
-      customInput.focus();
-    }
-    deenSave("dhikrPhrase", "custom");
-    return;
+/* =========================================================
+   19. DHIKR TASBIH COUNTER
+   Existing storage keys are preserved.
+   ========================================================= */
+
+function getDhikrPhrase() {
+  return load("deen_dhikrPhrase", "SubhanAllah");
+}
+
+function getDhikrCount() {
+  return getNumber("deen_dhikrCount", 0);
+}
+
+function getDhikrTarget() {
+  return getNumber("deen_dhikrTarget", 33);
+}
+
+function setDhikrPhrase() {
+  const select = $("dhikrPhrase");
+  const custom = inputValue("customDhikr");
+
+  let phrase = select?.value || "SubhanAllah";
+
+  if (phrase === "custom") {
+    phrase = custom;
+    if (!phrase) return showToast("Write your custom Dhikr first ♡");
   }
 
-  deenSave("dhikrPhrase", value);
-  deenSave("dhikrCount", 0);
-  deenSave("dhikrHistory", []);
+  save("deen_dhikrPhrase", phrase);
   renderDhikr();
-  showToast("A fresh tasbih session 🌸");
+  showToast("Dhikr selected ♡");
 }
 
 function saveCustomDhikr() {
-  const input = $("customDhikr");
-  if (!input?.value.trim()) {
-    showToast("Write your Dhikr phrase first ♡");
-    return;
+  const custom = inputValue("customDhikr");
+  if (!custom) return showToast("Write your custom Dhikr first ♡");
+
+  save("deen_dhikrCustomPhrase", custom);
+  save("deen_dhikrPhrase", custom);
+  renderDhikr();
+  showToast("Custom Dhikr saved ♡");
+}
+
+function setDhikrTarget() {
+  const target = Number(inputValue("dhikrTarget"));
+  if (![33, 100, 500, 1000].includes(target)) {
+    return showToast("Choose a target of 33, 100, 500 or 1000");
   }
 
-  deenSave("customDhikrPhrase", input.value.trim());
-  deenSave("dhikrPhrase", "custom");
-  deenSave("dhikrCount", 0);
-  deenSave("dhikrHistory", []);
+  save("deen_dhikrTarget", target);
   renderDhikr();
-  showToast("Your personal Dhikr is ready 🌙");
+  showToast("Dhikr target updated ♡");
 }
 
-function setDhikrTarget(value) {
-  const target = Math.max(1, Number(value) || 33);
-  deenSave("dhikrTarget", target);
-  renderDhikr();
-}
+function countDhikr() {
+  const next = getDhikrCount() + 1;
+  save("deen_dhikrCount", next);
 
-function incrementDhikr() {
-  const count = currentDhikrCount() + 1;
-  const target = currentDhikrTarget();
+  const history = getArray("deen_dhikrHistory");
+  history.push({ count: next, phrase: getDhikrPhrase(), date: todayKey() });
+  save("deen_dhikrHistory", history);
 
-  deenSave("dhikrCount", count);
-
-  const history = deenLoad("dhikrHistory", []);
-  history.push({ count, date: todayKey() });
-  deenSave("dhikrHistory", history.slice(-500));
-
-  renderDhikr();
-
-  if (count === target) {
-    showToast("Alhamdulillah! You reached your target 🤍");
-    celebrateDhikr();
-  } else if (count > target && (count - target) % target === 0) {
-    showToast("Another beautiful round completed ✨");
+  if (next === getDhikrTarget()) {
+    showToast("Alhamdulillah! Target reached ✨");
   }
-}
 
-function tapDhikr() {
-  incrementDhikr();
+  renderDhikr();
 }
 
 function undoDhikr() {
-  const count = currentDhikrCount();
-  if (count <= 0) return;
+  const next = Math.max(0, getDhikrCount() - 1);
+  save("deen_dhikrCount", next);
 
-  deenSave("dhikrCount", count - 1);
-
-  const history = deenLoad("dhikrHistory", []);
+  const history = getArray("deen_dhikrHistory");
   history.pop();
-  deenSave("dhikrHistory", history);
+  save("deen_dhikrHistory", history);
 
   renderDhikr();
-  showToast("Last count undone ♡");
 }
 
 function resetDhikr() {
-  deenSave("dhikrCount", 0);
-  deenSave("dhikrHistory", []);
+  if (!confirm("Reset your Dhikr count?")) return;
+  save("deen_dhikrCount", 0);
   renderDhikr();
-  showToast("A fresh start 🌸");
-}
-
-function celebrateDhikr() {
-  const ring = $("dhikrRing");
-  if (!ring) return;
-
-  ring.classList.remove("tasbih-celebrate");
-  void ring.offsetWidth;
-  ring.classList.add("tasbih-celebrate");
-
-  setTimeout(() => ring.classList.remove("tasbih-celebrate"), 1200);
+  showToast("Counter reset ♡");
 }
 
 function renderDhikr() {
-  const count = currentDhikrCount();
-  const target = currentDhikrTarget();
-  const phrase = currentDhikrPhrase();
-  const customPhrase = deenLoad("customDhikrPhrase", "");
-  const displayPhrase = phrase === "custom" ? customPhrase || "My Dhikr" : phrase;
+  const count = getDhikrCount();
+  const target = getDhikrTarget();
+  const phrase = getDhikrPhrase();
+  const percentage = Math.min(100, Math.round((count / target) * 100));
 
   const countElement = $("dhikrCount");
   if (countElement) countElement.textContent = count;
 
   const phraseSelect = $("dhikrPhrase");
-  if (phraseSelect && phraseSelect.value !== phrase) {
-    phraseSelect.value = phrase;
+  if (phraseSelect) {
+    const options = Array.from(phraseSelect.options);
+    const matching = options.find(option => option.value === phrase);
+    if (matching) phraseSelect.value = phrase;
   }
 
-  const customInput = $("customDhikr");
-  if (customInput && phrase === "custom") {
-    customInput.hidden = false;
-    customInput.style.display = "block";
-    customInput.value = customPhrase;
+  const targetInput = $("dhikrTarget");
+  if (targetInput && !targetInput.value) targetInput.value = target;
+
+  const progress = $("dhikrProgress");
+  if (progress) {
+    progress.textContent = `${count} / ${target} • ${percentage}%`;
   }
 
-  const targetSelect = $("dhikrTarget");
-  if (targetSelect) targetSelect.value = String(target);
-
-  const progress = Math.min(100, count / target * 100);
-  const progressBar = $("dhikrProgress");
-  if (progressBar) {
-    if (progressBar.tagName === "SVG") {
-      progressBar.style.setProperty("--progress", progress + "%");
-    } else {
-      progressBar.style.width = progress + "%";
-    }
+  const message = $("dhikrMessage");
+  if (message) {
+    message.textContent = percentage >= 100
+      ? "Alhamdulillah, your target is complete! ♡"
+      : "Keep going gently, one Dhikr at a time ♡";
   }
 
   const ring = $("dhikrRing");
   if (ring) {
-    ring.style.setProperty("--dhikr-progress", progress + "%");
-    ring.style.background = `conic-gradient(#d99bb6 ${progress * 3.6}deg, #f5e4eb 0deg)`;
-  }
-
-  const phraseDisplay = $("dhikrPhraseDisplay");
-  if (phraseDisplay) phraseDisplay.textContent = displayPhrase;
-
-  const message = $("dhikrMessage");
-  if (message) {
-    message.textContent = count >= target
-      ? "Beautifully done. May it be accepted 🤍"
-      : `${Math.max(0, target - count)} more to reach your target ♡`;
+    ring.style.background = `
+      radial-gradient(circle, #fff 52%, transparent 53%),
+      conic-gradient(#d98eaa ${percentage}%, #f8dce6 ${percentage}%)
+    `;
   }
 }
 
-/* ---------------------------------------------------------
-   12. WELLNESS
---------------------------------------------------------- */
+/* =========================================================
+   20. QIBLA AND PRAYER LOCATION
+   ========================================================= */
+
+function findQibla() {
+  const result = $("qiblaResult") || $("qiblaDirection");
+  if (!result) return;
+
+  result.textContent =
+    "To find the Qibla accurately, use a trusted Qibla compass app or website and allow location access there.";
+}
+
+function detectSalahAndQibla() {
+  findQibla();
+  showToast("Qibla guidance opened ♡");
+}
+
+/* =========================================================
+   21. WELLNESS TRACKER
+   ========================================================= */
 
 function addWorkout() {
-  const input = $("workoutInput");
-  if (!input?.value.trim()) {
-    showToast("Add a workout first 🌸");
-    return;
-  }
+  const text = inputValue("workoutInput");
+  if (!text) return showToast("Add a workout first ♡");
 
-  const items = getArray("wellness_workouts");
-  items.unshift({ text: input.value.trim(), date: todayKey() });
-  save("wellness_workouts", items);
-  input.value = "";
-  renderWellness();
+  addToList("workouts", text);
+  clearInput("workoutInput");
+  renderWorkouts();
+  showToast("Workout saved 💗");
 }
 
-function saveCheckin() {
-  const mood = $("checkinMood")?.value || $("wellnessMood")?.value || "Feeling good";
-  const note = $("checkinNote")?.value || "";
+function deleteWorkout(id) {
+  deleteFromList("workouts", id, renderWorkouts);
+}
 
-  const items = getArray("wellness_checkins");
-  items.unshift({ mood, note, date: todayKey() });
-  save("wellness_checkins", items);
+function renderWorkouts() {
+  renderList("workoutList", getArray("workouts"), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteWorkout('${item.id}')">×</button>
+    </div>
+  `);
+}
 
-  if ($("checkinNote")) $("checkinNote").value = "";
-  renderWellness();
-  showToast("Your check-in is saved ♡");
+function addCheckin() {
+  const mood = inputValue("checkinMood", "wellnessMood");
+  const note = inputValue("checkinNote");
+  if (!mood && !note) return showToast("Add a mood or note first ♡");
+
+  const items = getArray("wellnessCheckins");
+  items.unshift({ id: uid(), mood, note, date: todayKey() });
+  save("wellnessCheckins", items);
+
+  clearInput("checkinNote");
+  renderCheckins();
+  showToast("Check-in saved ♡");
+}
+
+function renderCheckins() {
+  renderList("checkinHistory", getArray("wellnessCheckins"), item => `
+    <div class="planner-list-item">
+      <div>
+        <strong>${escapeHTML(item.mood || "Check-in")}</strong>
+        <p>${escapeHTML(item.note || "")}</p>
+        <small>${formatDate(item.date)}</small>
+      </div>
+    </div>
+  `);
 }
 
 function addHabit() {
-  const input = $("habitInput");
-  if (!input?.value.trim()) {
-    showToast("Give your habit a name 🌷");
-    return;
-  }
+  const text = inputValue("habitInput");
+  if (!text) return showToast("Add a habit first ♡");
 
-  const items = getArray("wellness_habits");
-  items.push({ id: uid(), text: input.value.trim(), done: false, date: todayKey() });
-  save("wellness_habits", items);
-  input.value = "";
-  renderWellness();
+  addToList("wellnessHabits", text);
+  clearInput("habitInput");
+  renderHabits();
+  showToast("Habit added 🌷");
 }
 
-function toggleHabit(index) {
-  const items = getArray("wellness_habits");
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  items[index].date = todayKey();
-  save("wellness_habits", items);
-  renderWellness();
+function deleteHabit(id) {
+  deleteFromList("wellnessHabits", id, renderHabits);
 }
 
-function addSkinStep() {
-  const input = $("skinInput");
-  if (!input?.value.trim()) {
-    showToast("Add a skincare step 🧴");
-    return;
-  }
-
-  const items = getArray("wellness_skincare");
-  items.push({ id: uid(), text: input.value.trim(), done: false });
-  save("wellness_skincare", items);
-  input.value = "";
-  renderWellness();
+function renderHabits() {
+  renderList("habitList", getArray("wellnessHabits"), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteHabit('${item.id}')">×</button>
+    </div>
+  `);
 }
 
-function toggleSkinStep(index) {
-  const items = getArray("wellness_skincare");
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  save("wellness_skincare", items);
-  renderWellness();
+function addSkincare() {
+  const text = inputValue("skinInput");
+  if (!text) return showToast("Add a skincare step first ♡");
+
+  addToList("skincare", text);
+  clearInput("skinInput");
+  renderSkincare();
+  showToast("Skincare step saved ♡");
 }
 
-function saveHealth() {
-  const input = $("healthInput");
-  if (!input?.value.trim()) {
-    showToast("Write your health note first ♡");
-    return;
-  }
-
-  const items = getArray("wellness_health");
-  items.unshift({ text: input.value.trim(), date: todayKey() });
-  save("wellness_health", items);
-  input.value = "";
-  renderWellness();
-  showToast("Private note saved on this device ♡");
+function deleteSkincare(id) {
+  deleteFromList("skincare", id, renderSkincare);
 }
 
-function savePeriodDate() {
-  const input = $("periodDate");
-  if (!input?.value) {
-    showToast("Choose a date first 🌸");
-    return;
-  }
+function renderSkincare() {
+  renderList("skincareList", getArray("skincare"), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteSkincare('${item.id}')">×</button>
+    </div>
+  `);
+}
 
-  save("wellness_periodStart", input.value);
-  renderWellness();
+function addHealthNote() {
+  const text = inputValue("healthInput");
+  if (!text) return showToast("Write a note first ♡");
+
+  addToList("healthNotes", text);
+  clearInput("healthInput");
+  renderHealthNotes();
+  showToast("Note saved ♡");
+}
+
+function deleteHealthNote(id) {
+  deleteFromList("healthNotes", id, renderHealthNotes);
+}
+
+function renderHealthNotes() {
+  renderList("healthNotes", getArray("healthNotes"), item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.text)}</span>
+      <button class="danger" onclick="deleteHealthNote('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+function savePeriod() {
+  const date = inputValue("periodDate");
+  if (!date) return showToast("Choose a date first ♡");
+
+  const items = getArray("periodDates");
+  items.unshift({ id: uid(), date });
+  save("periodDates", items);
+  renderPeriod();
   showToast("Date saved privately on this device ♡");
 }
 
-function renderWellness() {
-  const mappings = [
-    ["wellness_workouts", "workoutList", "No workouts added yet 🌸"],
-    ["wellness_checkins", "checkinHistory", "Your check-ins will appear here ♡"],
-    ["wellness_habits", "habitList", "Add a gentle daily habit 🌷"],
-    ["wellness_skincare", "skincareList", "Your skincare routine will appear here 🧴"],
-    ["wellness_health", "healthNotes", "Your private notes will appear here ♡"]
-  ];
-
-  mappings.forEach(([key, id, empty]) => {
-    const container = $(id);
-    if (!container) return;
-
-    const items = getArray(key);
-    container.innerHTML = items.length
-      ? items.map((item, index) => {
-          const isCheckable = key === "wellness_habits" || key === "wellness_skincare";
-          const text = item.text || item.note || item.mood || "";
-
-          return `
-            <div class="planner-list-item ${item.done ? "completed" : ""}">
-              ${isCheckable
-                ? `<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ${item.done ? "checked" : ""} onchange="${key === "wellness_habits" ? "toggleHabit" : "toggleSkinStep"}(${index})"><span>${escapeHTML(text)}</span></label>`
-                : `<span>${escapeHTML(text)}${item.date ? `<small style="display:block;color:#a47b8c;">${formatDate(item.date)}</small>` : ""}</span>`
-              }
-            </div>
-          `;
-        }).join("")
-      : emptyMessage(empty);
-  });
-
-  const periodInput = $("periodDate");
-  if (periodInput) periodInput.value = load("wellness_periodStart", "");
+function renderPeriod() {
+  renderList("periodHistory", getArray("periodDates"), item => `
+    <div class="planner-list-item">
+      <span>${formatDate(item.date)}</span>
+    </div>
+  `);
 }
 
-/* ---------------------------------------------------------
-   13. WEEKLY PLANNER
---------------------------------------------------------- */
+/* =========================================================
+   22. WEEKLY PLANNER
+   ========================================================= */
 
-function addWeekTask(day) {
-  const input = $("weekTask_" + day) || $("weekTaskInput");
-  if (!input?.value.trim()) {
-    showToast("Write a task first 🌸");
-    return;
-  }
+const weekDays = [
+  "Monday", "Tuesday", "Wednesday", "Thursday",
+  "Friday", "Saturday", "Sunday"
+];
 
-  const slots = load("week_slots", {});
-  if (!slots[day]) slots[day] = [];
+function addWeekSlotCard(day) {
+  const input = $("weekTask_" + day);
+  const text = input?.value?.trim();
+  if (!text) return showToast("Write a task for " + day + " ♡");
 
-  slots[day].push({
-    id: uid(),
-    text: input.value.trim(),
-    done: false
-  });
+  const items = getArray("weeklyTasks");
+  items.push({ id: uid(), day, text });
+  save("weeklyTasks", items);
 
-  save("week_slots", slots);
   input.value = "";
   renderWeek();
+  showToast("Weekly task added ♡");
 }
 
-function toggleWeekTask(day, index) {
-  const slots = load("week_slots", {});
-  if (!slots[day]?.[index]) return;
-  slots[day][index].done = !slots[day][index].done;
-  save("week_slots", slots);
-  renderWeek();
-}
-
-function deleteWeekTask(day, index) {
-  const slots = load("week_slots", {});
-  if (!slots[day]) return;
-  slots[day].splice(index, 1);
-  save("week_slots", slots);
-  renderWeek();
+function deleteWeekTask(id) {
+  deleteFromList("weeklyTasks", id, renderWeek);
 }
 
 function renderWeek() {
-  const slots = load("week_slots", {});
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const container = $("weekGrid");
+  if (!container) return;
 
-  days.forEach(day => {
-    const container = $("week_" + day) || $("week" + day);
-    if (!container) return;
+  const items = getArray("weeklyTasks");
 
-    const items = slots[day] || [];
-    container.innerHTML = items.length
-      ? items.map((item, index) => `
-          <div class="planner-list-item ${item.done ? "completed" : ""}">
-            <label style="display:flex;gap:8px;align-items:center;flex:1;">
-              <input type="checkbox" ${item.done ? "checked" : ""}
-                onchange="toggleWeekTask('${day}',${index})">
+  container.innerHTML = weekDays.map(day => {
+    const dayItems = items.filter(item => item.day === day);
+
+    return `
+      <div class="card">
+        <h3>${day}</h3>
+        <div>
+          ${dayItems.length ? dayItems.map(item => `
+            <div class="planner-list-item">
               <span>${escapeHTML(item.text)}</span>
-            </label>
-            <button type="button" onclick="deleteWeekTask('${day}',${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("A little space for " + day.toLowerCase());
-  });
+              <button class="danger" onclick="deleteWeekTask('${item.id}')">×</button>
+            </div>
+          `).join("") : emptyMessage("A fresh day ♡")}
+        </div>
+        <input id="weekTask_${day}" placeholder="Add a task...">
+        <button onclick="addWeekSlotCard('${day}')">＋ Add</button>
+      </div>
+    `;
+  }).join("");
 }
 
-/* ---------------------------------------------------------
-   14. FINANCE & BUDGET
---------------------------------------------------------- */
+function saveWeeklyReflection() {
+  const input = $("weeklyReflection");
+  if (!input) return;
+  save("weeklyReflection_" + todayKey(), input.value);
+  showToast("Weekly reflection saved ♡");
+}
 
-function addTransaction() {
-  const label = $("txLabel") || $("txName");
-  const amount = $("txAmount");
-  const type = $("txType");
+/* =========================================================
+   23. BUDGET AND FINANCE
+   ========================================================= */
 
-  if (!label?.value.trim() || !amount?.value || Number(amount.value) <= 0) {
-    showToast("Enter a description and a valid amount 💗");
-    return;
+function saveBudget() {
+  const value = Number(inputValue("monthlyBudgetInput", "budgetInput"));
+  if (!Number.isFinite(value) || value < 0) {
+    return showToast("Enter a valid budget amount");
   }
 
-  const transactions = getArray("transactions");
-  transactions.unshift({
-    id: uid(),
-    label: label.value.trim(),
-    amount: Number(amount.value),
-    type: type?.value || "expense",
-    date: $("txDate")?.value || todayKey()
-  });
-
-  save("transactions", transactions);
-  label.value = "";
-  amount.value = "";
-  if ($("txDate")) $("txDate").value = "";
-
-  closeTransactionModal();
-  renderBudget();
-  showToast("Transaction saved ♡");
-}
-
-function deleteTransaction(index) {
-  const items = getArray("transactions");
-  items.splice(index, 1);
-  save("transactions", items);
-  renderBudget();
-}
-
-function openTransactionModal() {
-  const modal = $("txModal");
-  if (modal) {
-    modal.hidden = false;
-    modal.style.display = "flex";
-  }
-}
-
-function closeTransactionModal() {
-  const modal = $("txModal");
-  if (modal) {
-    modal.hidden = true;
-    modal.style.display = "none";
-  }
-}
-
-function saveMonthlyBudget() {
-  const input = $("monthlyBudgetInput") || $("budgetInput");
-  const amount = Number(input?.value);
-
-  if (!Number.isFinite(amount) || amount < 0) {
-    showToast("Enter a valid budget amount 💗");
-    return;
-  }
-
-  save("monthlyBudget", amount);
+  save("monthlyBudget", value);
   renderBudget();
   showToast("Monthly budget saved ♡");
 }
 
+function addTransaction() {
+  const label = inputValue("txLabel", "txName");
+  const amount = Number(inputValue("txAmount"));
+  const type = inputValue("txType") || "expense";
+  const date = inputValue("txDate") || todayKey();
+
+  if (!label || !Number.isFinite(amount) || amount <= 0) {
+    return showToast("Enter a description and valid amount");
+  }
+
+  const items = getArray("transactions");
+  items.unshift({ id: uid(), label, amount, type, date });
+  save("transactions", items);
+
+  clearInput("txLabel", "txName", "txAmount");
+  renderBudget();
+  showToast("Transaction saved ♡");
+}
+
+function deleteTransaction(id) {
+  deleteFromList("transactions", id, renderBudget);
+}
+
 function addSavingsGoal() {
-  const name = $("savingsName");
-  const amount = $("savingsAmount");
+  const name = inputValue("savingsName");
+  const amount = Number(inputValue("savingsAmount"));
 
-  if (!name?.value.trim() || Number(amount?.value) <= 0) {
-    showToast("Add a savings goal and target amount 🎀");
-    return;
+  if (!name || !Number.isFinite(amount) || amount <= 0) {
+    return showToast("Add a savings goal and target amount");
   }
 
   const items = getArray("savingsGoals");
-  items.push({
-    id: uid(),
-    name: name.value.trim(),
-    target: Number(amount.value),
-    saved: 0
-  });
-
+  items.push({ id: uid(), name, amount, saved: 0 });
   save("savingsGoals", items);
-  name.value = "";
-  amount.value = "";
-  renderBudget();
+
+  clearInput("savingsName", "savingsAmount");
+  renderSavings();
+  showToast("Savings goal added ♡");
 }
 
-function updateSavings(index) {
-  const input = $("savingsAdd_" + index);
-  const amount = Number(input?.value);
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    showToast("Enter an amount to add");
-    return;
-  }
-
-  const items = getArray("savingsGoals");
-  if (!items[index]) return;
-
-  items[index].saved = Math.max(0, Number(items[index].saved) + amount);
-  save("savingsGoals", items);
-  renderBudget();
-  showToast("Every little bit adds up ✨");
+function deleteSavingsGoal(id) {
+  deleteFromList("savingsGoals", id, renderSavings);
 }
 
-function deleteSavingsGoal(index) {
-  const items = getArray("savingsGoals");
-  items.splice(index, 1);
-  save("savingsGoals", items);
-  renderBudget();
+function renderSavings() {
+  renderList("savingsGoals", getArray("savingsGoals"), item => `
+    <div class="planner-list-item">
+      <div>
+        <strong>${escapeHTML(item.name)}</strong>
+        <p>Target: ${Number(item.amount).toFixed(2)}</p>
+      </div>
+      <button class="danger" onclick="deleteSavingsGoal('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function addBill() {
-  const name = $("billName");
-  const amount = $("billAmount");
-  const date = $("billDate");
+  const name = inputValue("billName");
+  const amount = Number(inputValue("billAmount"));
+  const date = inputValue("billDate");
 
-  if (!name?.value.trim() || Number(amount?.value) <= 0) {
-    showToast("Add a bill name and amount");
-    return;
+  if (!name || !Number.isFinite(amount) || amount < 0) {
+    return showToast("Enter a bill name and valid amount");
   }
 
-  const bills = getArray("financeBills");
-  bills.push({
-    id: uid(),
-    name: name.value.trim(),
-    amount: Number(amount.value),
-    date: date?.value || todayKey(),
-    paid: false
-  });
+  const items = getArray("financeBills");
+  items.push({ id: uid(), name, amount, date, paid: false });
+  save("financeBills", items);
 
-  save("financeBills", bills);
-  name.value = "";
-  amount.value = "";
-  if (date) date.value = "";
-  renderBudget();
+  clearInput("billName", "billAmount", "billDate");
+  renderBills();
+  showToast("Bill added ♡");
 }
 
-function toggleBill(index) {
-  const bills = getArray("financeBills");
-  if (!bills[index]) return;
-  bills[index].paid = !bills[index].paid;
-  save("financeBills", bills);
-  renderBudget();
+function toggleBill(id) {
+  const items = getArray("financeBills").map(item =>
+    item.id === id ? { ...item, paid: !item.paid } : item
+  );
+  save("financeBills", items);
+  renderBills();
 }
 
-function deleteBill(index) {
-  const bills = getArray("financeBills");
-  bills.splice(index, 1);
-  save("financeBills", bills);
-  renderBudget();
+function deleteBill(id) {
+  deleteFromList("financeBills", id, renderBills);
 }
 
-function importBankCSV(event) {
-  const file = event.target.files?.[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    const lines = String(reader.result).split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) {
-      showToast("This CSV file looks empty.");
-      return;
-    }
-
-    const transactions = getArray("transactions");
-
-    lines.slice(1).forEach(line => {
-      const columns = line.split(",").map(value => value.trim().replace(/^"|"$/g, ""));
-      if (columns.length < 2) return;
-
-      const label = columns[0];
-      const amount = Number(columns[1].replace(/[£$,]/g, ""));
-      if (!label || !Number.isFinite(amount)) return;
-
-      transactions.push({
-        id: uid(),
-        label,
-        amount: Math.abs(amount),
-        type: amount < 0 ? "expense" : "income",
-        date: columns[2] || todayKey()
-      });
-    });
-
-    save("transactions", transactions);
-    renderBudget();
-    showToast("CSV import complete ♡");
-    event.target.value = "";
-  };
-
-  reader.onerror = () => showToast("Couldn't read that CSV file.");
-  reader.readAsText(file);
+function renderBills() {
+  renderList("financeBills", getArray("financeBills"), item => `
+    <div class="planner-list-item">
+      <input type="checkbox" ${item.paid ? "checked" : ""}
+        onchange="toggleBill('${item.id}')">
+      <span>${escapeHTML(item.name)} — ${Number(item.amount).toFixed(2)}</span>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteBill('${item.id}')">×</button>
+    </div>
+  `);
 }
 
 function renderBudget() {
   const transactions = getArray("transactions");
-  const budget = getNumber("monthlyBudget", 0);
 
   const income = transactions
     .filter(item => item.type === "income")
-    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    .reduce((sum, item) => sum + Number(item.amount), 0);
 
   const expenses = transactions
     .filter(item => item.type !== "income")
-    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    .reduce((sum, item) => sum + Number(item.amount), 0);
 
-  const currency = load("currencySymbol", "£");
-  const formatMoney = amount => currency + Number(amount).toFixed(2);
+  const budget = getNumber("monthlyBudget", 0);
+  const remaining = budget - expenses;
 
-  if ($("budgetIncome")) $("budgetIncome").textContent = formatMoney(income);
-  if ($("budgetExpenses")) $("budgetExpenses").textContent = formatMoney(expenses);
-  if ($("budgetRemaining")) $("budgetRemaining").textContent = formatMoney(budget - expenses);
-  if ($("monthlyBudgetDisplay")) $("monthlyBudgetDisplay").textContent = formatMoney(budget);
-
-  const transactionList = $("transactionList");
-  if (transactionList) {
-    transactionList.innerHTML = transactions.length
-      ? transactions.map((item, index) => `
-          <div class="planner-list-item">
-            <span>
-              <strong>${escapeHTML(item.label)}</strong>
-              <small style="display:block;">${formatDate(item.date)}</small>
-            </span>
-            <span>${item.type === "income" ? "+" : "-"}${formatMoney(item.amount)}</span>
-            <button type="button" onclick="deleteTransaction(${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("Your spending will appear here 💗");
+  if ($("budgetIncome")) $("budgetIncome").textContent = income.toFixed(2);
+  if ($("budgetExpenses")) $("budgetExpenses").textContent = expenses.toFixed(2);
+  if ($("budgetRemaining")) $("budgetRemaining").textContent = remaining.toFixed(2);
+  if ($("monthlyBudgetDisplay")) {
+    $("monthlyBudgetDisplay").textContent = budget.toFixed(2);
   }
 
-  const savingsContainer = $("savingsGoals");
-  if (savingsContainer) {
-    const items = getArray("savingsGoals");
-    savingsContainer.innerHTML = items.length
-      ? items.map((item, index) => {
-          const percent = Math.min(100, item.saved / item.target * 100);
-          return `
-            <div class="mini-card" style="margin:10px 0;">
-              <div style="display:flex;justify-content:space-between;gap:8px;">
-                <strong>${escapeHTML(item.name)}</strong>
-                <button type="button" onclick="deleteSavingsGoal(${index})">×</button>
-              </div>
-              <p>${formatMoney(item.saved)} of ${formatMoney(item.target)}</p>
-              <div style="height:8px;background:#f4e1e9;border-radius:20px;overflow:hidden;">
-                <div style="height:100%;width:${percent}%;background:#d99bb6;"></div>
-              </div>
-              <div style="display:flex;gap:6px;margin-top:8px;">
-                <input id="savingsAdd_${index}" type="number" min="0.01" step="0.01" placeholder="Amount to save">
-                <button type="button" onclick="updateSavings(${index})">Add</button>
-              </div>
-            </div>
-          `;
-        }).join("")
-      : emptyMessage("Your savings dreams will appear here 🎀");
-  }
+  renderList("transactionList", transactions, item => `
+    <div class="planner-list-item">
+      <span>${escapeHTML(item.label)}</span>
+      <strong>${item.type === "income" ? "+" : "−"}${Number(item.amount).toFixed(2)}</strong>
+      <small>${formatDate(item.date)}</small>
+      <button class="danger" onclick="deleteTransaction('${item.id}')">×</button>
+    </div>
+  `);
 
-  const billsContainer = $("financeBills");
-  if (billsContainer) {
-    const bills = getArray("financeBills");
-    billsContainer.innerHTML = bills.length
-      ? bills.map((bill, index) => `
-          <div class="planner-list-item">
-            <label style="display:flex;align-items:center;gap:8px;flex:1;">
-              <input type="checkbox" ${bill.paid ? "checked" : ""}
-                onchange="toggleBill(${index})">
-              <span>
-                ${escapeHTML(bill.name)}
-                <small style="display:block;">${formatDate(bill.date)} · ${formatMoney(bill.amount)}</small>
-              </span>
-            </label>
-            <button type="button" onclick="deleteBill(${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("No bills added yet 🌸");
-  }
+  renderSavings();
+  renderBills();
 }
 
-/* ---------------------------------------------------------
-   15. JOURNAL & PERSONAL GROWTH
---------------------------------------------------------- */
+/* =========================================================
+   24. JOURNAL
+   ========================================================= */
 
-function addJournalEntry() {
-  const input = $("journalEntry");
-  if (!input?.value.trim()) {
-    showToast("Write a little something first ♡");
-    return;
-  }
+function saveJournalEntry() {
+  const text = inputValue("journalEntry");
+  if (!text) return showToast("Write something in your journal ♡");
 
-  const entries = getArray("journalEntries");
-  entries.unshift({
-    id: uid(),
-    text: input.value.trim(),
-    date: todayKey()
-  });
+  const items = getArray("journalEntries");
+  items.unshift({ id: uid(), text, date: todayKey() });
+  save("journalEntries", items);
 
-  save("journalEntries", entries);
-  input.value = "";
+  clearInput("journalEntry");
   renderJournal();
-  showToast("Your thoughts have been saved 🌷");
+  showToast("Journal entry saved ♡");
 }
 
-function deleteJournalEntry(index) {
-  const entries = getArray("journalEntries");
-  entries.splice(index, 1);
-  save("journalEntries", entries);
-  renderJournal();
-}
-
-function addJournalGratitude() {
-  const input = $("journalGratitude");
-  if (!input?.value.trim()) {
-    showToast("Add something you're grateful for ♡");
-    return;
-  }
-
-  const items = getArray("journalGratitude");
-  items.unshift({ text: input.value.trim(), date: todayKey() });
-  save("journalGratitude", items);
-  input.value = "";
-  renderJournal();
-}
-
-function addMonthlyReflection() {
-  const input = $("reflectionInput");
-  if (!input?.value.trim()) {
-    showToast("Write your reflection first 🌸");
-    return;
-  }
-
-  const items = getArray("monthlyReflections");
-  items.unshift({
-    text: input.value.trim(),
-    month: new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" }),
-    date: todayKey()
-  });
-
-  save("monthlyReflections", items);
-  input.value = "";
-  renderJournal();
+function deleteJournalEntry(id) {
+  deleteFromList("journalEntries", id, renderJournal);
 }
 
 function renderJournal() {
-  const entries = $("journalEntries");
-  if (entries) {
-    const items = getArray("journalEntries");
-    entries.innerHTML = items.length
-      ? items.map((item, index) => `
-          <article class="mini-card" style="margin:10px 0;">
-            <small>${formatDate(item.date)}</small>
-            <p style="white-space:pre-wrap;">${escapeHTML(item.text)}</p>
-            <button type="button" onclick="deleteJournalEntry(${index})">Delete</button>
-          </article>
-        `).join("")
-      : emptyMessage("Your journal pages are waiting for you ♡");
-  }
+  renderList("journalEntries", getArray("journalEntries"), item => `
+    <div class="journal-entry">
+      <small>${formatDate(item.date)}</small>
+      <p>${escapeHTML(item.text)}</p>
+      <button class="danger" onclick="deleteJournalEntry('${item.id}')">Delete</button>
+    </div>
+  `);
 
-  const gratitude = $("gratitudeMemories");
-  if (gratitude) {
-    const items = getArray("journalGratitude");
-    gratitude.innerHTML = items.length
-      ? items.map(item => `
-          <div class="planner-list-item">
-            <span>♡ ${escapeHTML(item.text)}</span>
-            <small>${formatDate(item.date)}</small>
-          </div>
-        `).join("")
-      : emptyMessage("Little things worth remembering 🌷");
-  }
+  renderList("gratitudeMemories", getArray("journalGratitude"), item => `
+    <div class="planner-list-item">${escapeHTML(item.text)}</div>
+  `);
 
-  const reflections = $("monthlyReflections");
-  if (reflections) {
-    const items = getArray("monthlyReflections");
-    reflections.innerHTML = items.length
-      ? items.map(item => `
-          <article class="mini-card" style="margin:10px 0;">
-            <strong>${escapeHTML(item.month)}</strong>
-            <p>${escapeHTML(item.text)}</p>
-          </article>
-        `).join("")
-      : emptyMessage("Your monthly reflections will appear here ✨");
-  }
+  renderList("monthlyReflections", getArray("monthlyReflections"), item => `
+    <div class="planner-list-item">
+      <small>${escapeHTML(item.month)}</small>
+      <p>${escapeHTML(item.text)}</p>
+    </div>
+  `);
 }
 
-/* ---------------------------------------------------------
-   16. LIFESTYLE & HOME
---------------------------------------------------------- */
+function addJournalGratitude() {
+  const text = inputValue("journalGratitude");
+  if (!text) return showToast("Write something you're grateful for ♡");
 
-function addHomeRoutine() {
-  const input = $("routineInput");
-  if (!input?.value.trim()) {
-    showToast("Add a home routine first 🏡");
-    return;
-  }
-
-  const items = getArray("homeRoutines");
-  items.push({ id: uid(), text: input.value.trim(), done: false });
-  save("homeRoutines", items);
-  input.value = "";
-  renderLifestyle();
+  addToList("journalGratitude", text);
+  clearInput("journalGratitude");
+  renderJournal();
+  showToast("Gratitude saved ♡");
 }
 
-function toggleHomeRoutine(index) {
-  const items = getArray("homeRoutines");
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  save("homeRoutines", items);
+function saveMonthlyReflection() {
+  const text = inputValue("reflectionInput");
+  if (!text) return showToast("Write your reflection first ♡");
+
+  const month = new Date().toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric"
+  });
+
+  const items = getArray("monthlyReflections");
+  items.unshift({ id: uid(), text, month });
+  save("monthlyReflections", items);
+
+  clearInput("reflectionInput");
+  renderJournal();
+  showToast("Monthly reflection saved ♡");
+}
+
+/* =========================================================
+   25. LIFESTYLE
+   ========================================================= */
+
+function addRoutine() {
+  const text = inputValue("routineInput");
+  if (!text) return showToast("Add a routine first ♡");
+
+  addToList("homeRoutines", text);
+  clearInput("routineInput");
   renderLifestyle();
+  showToast("Routine added ♡");
 }
 
 function addShoppingItem() {
-  const input = $("shoppingInput");
-  if (!input?.value.trim()) {
-    showToast("Add something to your shopping list 🛍️");
-    return;
-  }
+  const text = inputValue("shoppingInput");
+  if (!text) return showToast("Add a shopping item first ♡");
 
-  const items = getArray("shoppingList");
-  items.push({ id: uid(), text: input.value.trim(), done: false });
-  save("shoppingList", items);
-  input.value = "";
+  addToList("shoppingList", text);
+  clearInput("shoppingInput");
   renderLifestyle();
-}
-
-function toggleShoppingItem(index) {
-  const items = getArray("shoppingList");
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  save("shoppingList", items);
-  renderLifestyle();
+  showToast("Shopping item added ♡");
 }
 
 function addBucketItem() {
-  const input = $("bucketInput");
-  if (!input?.value.trim()) {
-    showToast("Add a dream to your bucket list ✨");
-    return;
-  }
+  const text = inputValue("bucketInput");
+  if (!text) return showToast("Add a bucket-list idea first ♡");
 
-  const items = getArray("bucketList");
-  items.push({ id: uid(), text: input.value.trim(), done: false });
-  save("bucketList", items);
-  input.value = "";
+  addToList("bucketList", text);
+  clearInput("bucketInput");
   renderLifestyle();
-}
-
-function toggleBucketItem(index) {
-  const items = getArray("bucketList");
-  if (!items[index]) return;
-  items[index].done = !items[index].done;
-  save("bucketList", items);
-  renderLifestyle();
+  showToast("Added to your bucket list ✨");
 }
 
 function addVisionItem() {
-  const input = $("visionInput");
-  if (!input?.value.trim()) {
-    showToast("Add a little vision or dream ♡");
-    return;
-  }
+  const text = inputValue("visionInput");
+  if (!text) return showToast("Add a vision-board note first ♡");
 
-  const items = getArray("visionBoard");
-  items.push({ id: uid(), text: input.value.trim() });
-  save("visionBoard", items);
-  input.value = "";
+  addToList("visionBoard", text);
+  clearInput("visionInput");
   renderLifestyle();
+  showToast("Vision-board note saved ♡");
 }
 
-function deleteVisionItem(index) {
-  const items = getArray("visionBoard");
-  items.splice(index, 1);
-  save("visionBoard", items);
-  renderLifestyle();
+function deleteLifestyleItem(key, id) {
+  deleteFromList(key, id, renderLifestyle);
 }
 
 function renderLifestyle() {
-  const mappings = [
-    ["homeRoutines", "homeRoutines", "No home routines yet 🏡", "toggleHomeRoutine"],
-    ["shoppingList", "shoppingList", "Your shopping list is empty 🛍️", "toggleShoppingItem"],
-    ["bucketList", "bucketList", "Dream a little bigger ✨", "toggleBucketItem"]
+  const sections = [
+    ["homeRoutines", "homeRoutines"],
+    ["shoppingList", "shoppingList"],
+    ["bucketList", "bucketList"],
+    ["visionBoard", "visionBoard"]
   ];
 
-  mappings.forEach(([key, id, empty, toggle]) => {
-    const container = $(id);
-    if (!container) return;
-
-    const items = getArray(key);
-    container.innerHTML = items.length
-      ? items.map((item, index) => `
-          <div class="planner-list-item ${item.done ? "completed" : ""}">
-            <label style="display:flex;gap:8px;align-items:center;flex:1;">
-              <input type="checkbox" ${item.done ? "checked" : ""}
-                onchange="${toggle}(${index})">
-              <span>${escapeHTML(item.text)}</span>
-            </label>
-          </div>
-        `).join("")
-      : emptyMessage(empty);
+  sections.forEach(([container, key]) => {
+    renderList(container, getArray(key), item => `
+      <div class="planner-list-item">
+        <span>${escapeHTML(item.text)}</span>
+        <button class="danger"
+          onclick="deleteLifestyleItem('${key}','${item.id}')">×</button>
+      </div>
+    `);
   });
+}
 
-  const vision = $("visionBoard");
-  if (vision) {
-    const items = getArray("visionBoard");
-    vision.innerHTML = items.length
-      ? items.map((item, index) => `
-          <div class="mini-card" style="margin:8px 0;">
-            <span>♡ ${escapeHTML(item.text)}</span>
-            <button type="button" onclick="deleteVisionItem(${index})">×</button>
-          </div>
-        `).join("")
-      : emptyMessage("Your dreams and inspirations will live here 🎀");
+/* =========================================================
+   26. SETTINGS, NAME, THEMES AND LINKS
+   ========================================================= */
+
+function updatePlannerName() {
+  const name = inputValue("bannerNameInput");
+  if (!name) return;
+
+  save("plannerName", name);
+  const display = $("plannerNameDisplay");
+  if (display) display.textContent = name;
+}
+
+function loadPlannerName() {
+  const name = load("plannerName", "");
+  if ($("bannerNameInput")) $("bannerNameInput").value = name;
+  if ($("plannerNameDisplay") && name) {
+    $("plannerNameDisplay").textContent = name;
   }
 }
 
-/* ---------------------------------------------------------
-   17. SETTINGS, THEMES & WALLPAPER
---------------------------------------------------------- */
+function addCustomLink() {
+  const name = inputValue("customAppName");
+  const url = inputValue("customAppUrl");
+
+  if (!name || !url) return showToast("Enter a name and website address");
+
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return showToast("Please enter a valid website address");
+  }
+
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    return showToast("Only website links are supported");
+  }
+
+  const items = getArray("customLinks");
+  items.push({ id: uid(), name, url: parsed.href });
+  save("customLinks", items);
+
+  clearInput("customAppName", "customAppUrl");
+  renderCustomLinks();
+  showToast("Link added ♡");
+}
+
+function deleteCustomLink(id) {
+  deleteFromList("customLinks", id, renderCustomLinks);
+}
+
+function renderCustomLinks() {
+  renderList("customLinksList", getArray("customLinks"), item => `
+    <div class="planner-list-item">
+      <a href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer">
+        ${escapeHTML(item.name)}
+      </a>
+      <button class="danger" onclick="deleteCustomLink('${item.id}')">×</button>
+    </div>
+  `);
+}
+
+function addCustomSection() {
+  const name = inputValue("customSectionName");
+  const content = inputValue("customSectionContent");
+
+  if (!name) return showToast("Give your section a name ♡");
+
+  const items = getArray("customSections");
+  items.push({ id: uid(), name, content });
+  save("customSections", items);
+
+  clearInput("customSectionName", "customSectionContent");
+  renderCustomSections();
+  showToast("Custom section created ♡");
+}
+
+function deleteCustomSection(id) {
+  deleteFromList("customSections", id, renderCustomSections);
+}
+
+function renderCustomSections() {
+  renderList("customSectionsList", getArray("customSections"), item => `
+    <div class="planner-list-item">
+      <div>
+        <strong>${escapeHTML(item.name)}</strong>
+        <p>${escapeHTML(item.content)}</p>
+      </div>
+      <button class="danger" onclick="deleteCustomSection('${item.id}')">×</button>
+    </div>
+  `);
+}
 
 function setTheme(theme) {
-  const allowed = ["pink", "matcha", "lavender"];
-  if (!allowed.includes(theme)) return;
+  const themes = {
+    pink: ["#e9a9c0", "#cc7898", "#fff8fa"],
+    lavender: ["#c5b3e8", "#927ab9", "#faf7ff"],
+    peach: ["#f2b99f", "#d88e70", "#fff8f4"],
+    cream: ["#d7c5a5", "#a88e68", "#fffdf7"]
+  };
 
-  document.documentElement.dataset.theme = theme;
-  document.body.dataset.theme = theme;
+  if (!themes[theme]) return;
+
+  document.documentElement.style.setProperty("--pink", themes[theme][0]);
+  document.documentElement.style.setProperty("--pink-dark", themes[theme][1]);
+  document.documentElement.style.setProperty("--pink-pale", themes[theme][2]);
+
   save("theme", theme);
-  showToast("Your planner has a fresh look ♡");
+  showToast("Theme updated ♡");
 }
 
-function loadTheme() {
-  const theme = load("theme", "pink");
-  const allowed = ["pink", "matcha", "lavender"];
-  const selected = allowed.includes(theme) ? theme : "pink";
-
-  document.documentElement.dataset.theme = selected;
-  document.body.dataset.theme = selected;
+function applySavedTheme() {
+  setTheme(load("theme", "pink"));
 }
 
+/* Wallpaper can be a colour value or a web image URL. */
 function setWallpaper(value) {
-  save("wallpaper", value);
-  applyWallpaper();
+  if (!value) return;
+
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+    document.body.style.background = value;
+    save("wallpaper", value);
+    return;
+  }
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") {
+      return showToast("Wallpaper links must use HTTPS");
+    }
+
+    document.body.style.backgroundImage = `url("${url.href}")`;
+    document.body.style.backgroundSize = "cover";
+    document.body.style.backgroundAttachment = "fixed";
+    save("wallpaper", url.href);
+  } catch {
+    showToast("Please enter a valid colour or HTTPS image link");
+  }
 }
 
 function applyWallpaper() {
   const wallpaper = load("wallpaper", "");
-  const target = document.body;
+  if (wallpaper) setWallpaper(wallpaper);
+}
 
-  if (!wallpaper) {
-    target.style.backgroundImage = "";
-    return;
+function resetBackdrop() {
+  document.body.style.backgroundImage = "";
+  document.body.style.backgroundColor = "";
+  save("wallpaper", "");
+  showToast("Wallpaper reset ♡");
+}
+
+function uploadGalleryBackdrop(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    return showToast("Please choose an image file");
   }
 
-  if (wallpaper.startsWith("#") || wallpaper.startsWith("rgb")) {
-    target.style.backgroundColor = wallpaper;
-    target.style.backgroundImage = "";
-  } else if (/^https:\/\/.+/i.test(wallpaper)) {
-    target.style.backgroundImage = `url("${wallpaper.replace(/["\\]/g, "")}")`;
-    target.style.backgroundSize = "cover";
-    target.style.backgroundAttachment = "fixed";
-  }
-}
-
-function updatePlannerName(value) {
-  save("plannerName", value);
-  const display = $("plannerNameDisplay");
-  if (display) display.textContent = value || "Productive";
-}
-
-function saveBannerName() {
-  const input = $("bannerNameInput");
-  if (!input) return;
-  updatePlannerName(input.value);
-  showToast("Your planner name is saved ♡");
-}
-
-function loadPlannerName() {
-  const name = load("plannerName", "Productive");
-  const display = $("plannerNameDisplay");
-  const input = $("bannerNameInput");
-
-  if (display) display.textContent = name;
-  if (input) input.value = name;
-}
-
-/* ---------------------------------------------------------
-   18. CUSTOM LINKS & CUSTOM SECTIONS
---------------------------------------------------------- */
-
-function addCustomLink() {
-  const name = $("customAppName");
-  const url = $("customAppUrl");
-
-  if (!name?.value.trim() || !url?.value.trim()) {
-    showToast("Add both a name and a link ♡");
-    return;
+  if (file.size > 2 * 1024 * 1024) {
+    return showToast("Choose an image smaller than 2 MB");
   }
 
-  let safeUrl;
-  try {
-    safeUrl = new URL(url.value.trim());
-  } catch {
-    showToast("Please enter a valid website link.");
-    return;
-  }
-
-  if (!["http:", "https:"].includes(safeUrl.protocol)) {
-    showToast("Only web links are supported.");
-    return;
-  }
-
-  const links = getArray("customLinks");
-  links.push({ name: name.value.trim(), url: safeUrl.href });
-  save("customLinks", links);
-
-  name.value = "";
-  url.value = "";
-  renderCustomLinks();
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.body.style.backgroundImage = `url("${reader.result}")`;
+    document.body.style.backgroundSize = "cover";
+    document.body.style.backgroundAttachment = "fixed";
+    try {
+      localStorage.setItem(STORAGE_PREFIX + "wallpaperImage", reader.result);
+      showToast("Wallpaper updated ♡");
+    } catch {
+      showToast("Image is too large to save in browser storage");
+    }
+  };
+  reader.readAsDataURL(file);
 }
 
-function deleteCustomLink(index) {
-  const links = getArray("customLinks");
-  links.splice(index, 1);
-  save("customLinks", links);
-  renderCustomLinks();
-}
+/* =========================================================
+   27. BACKUP AND RESTORE
+   ========================================================= */
 
-function renderCustomLinks() {
-  const container = $("customLinksList");
-  if (!container) return;
-
-  const links = getArray("customLinks");
-  container.innerHTML = links.length
-    ? links.map((link, index) => `
-        <div class="planner-list-item">
-          <a href="${escapeHTML(link.url)}" target="_blank" rel="noopener noreferrer">
-            ${escapeHTML(link.name)}
-          </a>
-          <button type="button" onclick="deleteCustomLink(${index})">×</button>
-        </div>
-      `).join("")
-    : emptyMessage("Your favourite links will appear here ♡");
-}
-
-function addCustomSection() {
-  const name = $("customSectionName");
-  const content = $("customSectionContent");
-
-  if (!name?.value.trim()) {
-    showToast("Give your section a name 🌸");
-    return;
-  }
-
-  const sections = getArray("customSections");
-  sections.push({
-    id: uid(),
-    name: name.value.trim(),
-    content: content?.value.trim() || ""
-  });
-
-  save("customSections", sections);
-  name.value = "";
-  if (content) content.value = "";
-  renderCustomSections();
-}
-
-function deleteCustomSection(index) {
-  const sections = getArray("customSections");
-  sections.splice(index, 1);
-  save("customSections", sections);
-  renderCustomSections();
-}
-
-function renderCustomSections() {
-  const container = $("customSectionsList");
-  if (!container) return;
-
-  const sections = getArray("customSections");
-  container.innerHTML = sections.length
-    ? sections.map((section, index) => `
-        <article class="mini-card" style="margin:10px 0;">
-          <div style="display:flex;justify-content:space-between;gap:8px;">
-            <strong>${escapeHTML(section.name)}</strong>
-            <button type="button" onclick="deleteCustomSection(${index})">×</button>
-          </div>
-          <p style="white-space:pre-wrap;">${escapeHTML(section.content)}</p>
-        </article>
-      `).join("")
-    : emptyMessage("Create your own little planner sections ♡");
-}
-
-/* ---------------------------------------------------------
-   19. BACKUP & RESTORE
---------------------------------------------------------- */
-
-function downloadBackup() {
+function exportBackup() {
   const data = {};
 
-  Object.keys(localStorage).forEach(key => {
-    if (key.startsWith(STORAGE_PREFIX)) {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(STORAGE_PREFIX)) {
       data[key] = localStorage.getItem(key);
     }
-  });
+  }
 
   const backup = {
     app: "Productive",
-    version: 2,
+    version: 1,
     exportedAt: new Date().toISOString(),
     data
   };
@@ -2336,16 +2023,14 @@ function downloadBackup() {
   const link = document.createElement("a");
   link.href = url;
   link.download = "productive-backup-" + todayKey() + ".json";
-  document.body.appendChild(link);
   link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 
-  showToast("Your backup is ready ♡");
+  URL.revokeObjectURL(url);
+  showToast("Backup downloaded ♡");
 }
 
 function importBackup(event) {
-  const file = event.target.files?.[0];
+  const file = event?.target?.files?.[0];
   if (!file) return;
 
   const reader = new FileReader();
@@ -2353,194 +2038,201 @@ function importBackup(event) {
   reader.onload = () => {
     try {
       const backup = JSON.parse(reader.result);
-      const data = backup.data || backup;
 
-      if (!data || typeof data !== "object" || Array.isArray(data)) {
-        throw new Error("Invalid backup");
+      if (!backup || backup.app !== "Productive" || !backup.data) {
+        throw new Error("This does not look like a Productive backup.");
       }
 
-      let imported = 0;
+      if (!confirm("Restore this backup? Existing matching data will be replaced.")) {
+        event.target.value = "";
+        return;
+      }
 
-      Object.entries(data).forEach(([key, value]) => {
-        if (!key.startsWith(STORAGE_PREFIX)) return;
-
-        if (typeof value === "string") {
+      Object.entries(backup.data).forEach(([key, value]) => {
+        if (key.startsWith(STORAGE_PREFIX) && typeof value === "string") {
           localStorage.setItem(key, value);
-          imported++;
-        } else {
-          localStorage.setItem(key, JSON.stringify(value));
-          imported++;
         }
       });
 
-      renderEverything();
-      loadTheme();
-      loadPlannerName();
-
-      showToast(imported + " saved items restored ♡");
+      showToast("Backup restored. Refreshing your planner ♡");
+      setTimeout(() => location.reload(), 900);
     } catch (error) {
-      showToast("That backup file couldn't be read.");
+      showToast("That backup file could not be read.");
+      console.error(error);
     }
-
-    event.target.value = "";
   };
 
-  reader.onerror = () => showToast("Couldn't read that backup file.");
   reader.readAsText(file);
 }
 
-/* ---------------------------------------------------------
-   20. QIBLA DIRECTION
---------------------------------------------------------- */
+/* =========================================================
+   28. AL-ARBA'IN AN-NAWAWIYYAH — FORTY HADITH
+   ========================================================= */
 
-function findQibla() {
-  const output = $("qiblaResult") || $("qiblaDirection");
+/*
+   This section creates the navigation and display framework.
+   It deliberately does not invent Arabic hadith wording or
+   translations. Verified text and translation should be added
+   from a trusted edition before displaying the collection.
+*/
 
-  if (!navigator.geolocation) {
-    if (output) output.textContent = "Location is not available in this browser.";
-    return;
+let arbainIndex = 0;
+
+function renderArbain() {
+  const card = $("arbainHadithCard");
+  if (!card) return;
+
+  const number = arbainIndex + 1;
+  const arabic = $("arbainArabic");
+  const translation = $("arbainTranslation");
+  const title = $("arbainTitle");
+  const progress = $("arbainProgress");
+
+  if (title) title.textContent = `Al-Arbaʿīn an-Nawawiyyah · Hadith ${number} of 40`;
+  if (arabic) arabic.textContent = "أضف النص العربي الموثّق لهذا الحديث";
+  if (translation) {
+    translation.textContent =
+      "The verified Arabic text and chosen English translation can be added here.";
   }
+  if (progress) progress.textContent = `Hadith ${number} of 40`;
+}
 
-  if (output) output.textContent = "Finding your direction…";
+function nextArbainHadith() {
+  arbainIndex = Math.min(39, arbainIndex + 1);
+  renderArbain();
+}
 
-  navigator.geolocation.getCurrentPosition(position => {
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
+function prevArbainHadith() {
+  arbainIndex = Math.max(0, arbainIndex - 1);
+  renderArbain();
+}
 
-    const kaabaLat = 21.4225 * Math.PI / 180;
-    const kaabaLon = 39.8262 * Math.PI / 180;
-    const userLat = latitude * Math.PI / 180;
-    const userLon = longitude * Math.PI / 180;
+function saveArbainNote() {
+  const note = inputValue("arbainNotes");
+  if (!note) return showToast("Write a reflection first ♡");
 
-    const difference = kaabaLon - userLon;
-
-    const y = Math.sin(difference);
-    const x = Math.cos(userLat) * Math.tan(kaabaLat) -
-      Math.sin(userLat) * Math.cos(difference);
-
-    const bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-
-    if (output) {
-      output.textContent = `Qibla direction: ${Math.round(bearing)}° from true north.`;
-    }
-  }, () => {
-    if (output) output.textContent = "Location permission was not granted. Please allow location access to calculate Qibla.";
-  }, {
-    enableHighAccuracy: true,
-    timeout: 10000
+  const items = getArray("arbainNotes");
+  items.unshift({
+    id: uid(),
+    hadith: arbainIndex + 1,
+    note,
+    date: todayKey()
   });
+
+  save("arbainNotes", items);
+  clearInput("arbainNotes");
+  renderArbainNotes();
+  showToast("Reflection saved ♡");
 }
 
-/* ---------------------------------------------------------
-   21. YEARLY GOALS
---------------------------------------------------------- */
-
-function addYearlyGoal() {
-  const input = $("yearlyGoalInput");
-  if (!input?.value.trim()) {
-    showToast("Write a yearly goal first ✨");
-    return;
-  }
-
-  const goals = getArray("yearlyGoals");
-  goals.push({ id: uid(), text: input.value.trim(), done: false });
-  save("yearlyGoals", goals);
-  input.value = "";
-  renderYearlyGoals();
+function renderArbainNotes() {
+  renderList("arbainNotesList", getArray("arbainNotes"), item => `
+    <div class="planner-list-item">
+      <div>
+        <strong>Hadith ${item.hadith}</strong>
+        <p>${escapeHTML(item.note)}</p>
+        <small>${formatDate(item.date)}</small>
+      </div>
+      <button class="danger" onclick="deleteArbainNote('${item.id}')">×</button>
+    </div>
+  `);
 }
 
-function toggleYearlyGoal(index) {
-  const goals = getArray("yearlyGoals");
-  if (!goals[index]) return;
-  goals[index].done = !goals[index].done;
-  save("yearlyGoals", goals);
-  renderYearlyGoals();
+function deleteArbainNote(id) {
+  deleteFromList("arbainNotes", id, renderArbainNotes);
 }
 
-function renderYearlyGoals() {
-  const container = $("yearlyGoalsList");
-  if (!container) return;
+/* =========================================================
+   29. DEEN AND GENERAL RENDERING
+   ========================================================= */
 
-  const goals = getArray("yearlyGoals");
-  container.innerHTML = goals.length
-    ? goals.map((goal, index) => `
-        <div class="planner-list-item ${goal.done ? "completed" : ""}">
-          <label style="display:flex;gap:8px;align-items:center;">
-            <input type="checkbox" ${goal.done ? "checked" : ""}
-              onchange="toggleYearlyGoal(${index})">
-            <span>${escapeHTML(goal.text)}</span>
-          </label>
-        </div>
-      `).join("")
-    : emptyMessage("Your yearly dreams will appear here 🎀");
+function renderDeen() {
+  renderSalah();
+  renderSadaqah();
+  renderTahajjud();
+  renderDuas();
+  renderDeenGoals();
+  renderQuranProgress();
+  renderFasting();
+  renderHadithNotes();
+  renderDhikr();
+  renderArbain();
+  renderArbainNotes();
 }
 
-/* ---------------------------------------------------------
-   22. RENDER EVERYTHING
---------------------------------------------------------- */
-
-function renderAll() {
+function renderEverything() {
+  renderHome();
   renderGoals();
   renderTimetable();
   renderMeals();
   renderGratitude();
+  loadMindset();
   renderMood();
   renderReminders();
   renderWater();
-  loadMindset();
-  updatePomodoroDisplay();
-}
-
-function renderEverything() {
-  renderAll();
-  renderHome();
   renderCalendar();
-  renderGoalsCentre();
-  renderStudy();
+  renderBigGoals();
+  renderYearlyGoals();
+  renderSubjects();
+  renderStudySessions();
+  renderFlashcards();
+  renderExams();
   renderDeen();
-  renderWellness();
+  renderWorkouts();
+  renderCheckins();
+  renderHabits();
+  renderSkincare();
+  renderHealthNotes();
+  renderPeriod();
   renderWeek();
   renderBudget();
   renderJournal();
   renderLifestyle();
   renderCustomLinks();
   renderCustomSections();
-  renderYearlyGoals();
-  loadTheme();
-  loadPlannerName();
-  applyWallpaper();
 }
 
-/* ---------------------------------------------------------
-   23. FIRST LOAD & BUTTON CONNECTIONS
---------------------------------------------------------- */
+/* =========================================================
+   30. STARTUP
+   ========================================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
   renderEverything();
 
-  // Keep the planner's saved name in the settings input.
-  $("bannerNameInput")?.addEventListener("input", event => {
-    updatePlannerName(event.target.value);
-  });
+  loadPlannerName();
+  applySavedTheme();
+  applyWallpaper();
 
-  // Save the custom Dhikr phrase when the user presses Enter.
-  $("customDhikr")?.addEventListener("keydown", event => {
-    if (event.key === "Enter") saveCustomDhikr();
-  });
+  const savedImage = localStorage.getItem(STORAGE_PREFIX + "wallpaperImage");
+  if (savedImage) {
+    document.body.style.backgroundImage = `url("${savedImage}")`;
+    document.body.style.backgroundSize = "cover";
+    document.body.style.backgroundAttachment = "fixed";
+  }
 
-  // Restore the last open tab, otherwise start at Home.
+  const date = $("todayDate");
+  if (date) date.textContent = todayLabel();
+
+  const nameInput = $("bannerNameInput");
+  if (nameInput) {
+    nameInput.addEventListener("input", updatePlannerName);
+  }
+
+  const customDhikr = $("customDhikr");
+  if (customDhikr) {
+    customDhikr.addEventListener("keydown", event => {
+      if (event.key === "Enter") saveCustomDhikr();
+    });
+  }
+
+  const importInput = $("backupFile");
+  if (importInput) {
+    importInput.addEventListener("change", importBackup);
+  }
+
   const savedTab = load("lastTab", "home");
-  const allowedTabs = [
-    "home", "calendar", "daily", "goals", "study",
-    "deen", "wellness", "week", "budget", "journal",
-    "lifestyle", "sync"
-  ];
+  switchTab(tabNames.includes(savedTab) ? savedTab : "home");
 
-  switchTab(allowedTabs.includes(savedTab) ? savedTab : "home");
-
-  // Set a friendly date label if the HTML includes one.
-  if ($("todayDate")) $("todayDate").textContent = todayLabel();
-
-  // Hide the transaction modal on first load.
-  closeTransactionModal();
+  updatePomodoroDisplay();
+  renderDhikr();
 });
