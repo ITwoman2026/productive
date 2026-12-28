@@ -1,131 +1,323 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8dce8">
   <title>Productive 🌸</title>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
 </head>
-
 <body>
-  <!-- Productive 🌸 — recovered HTML section only -->
-<div id="customWallpaper" class="custom-wallpaper"></div>
-<div id="flowerBackdrop" class="flower-backdrop" aria-hidden="true"></div>
 
-<header>
-  <input id="bannerNameInput" class="planner-banner-input" type="text" placeholder="Productive 🌸" aria-label="Planner name">
-  <span id="todayDate" class="date-badge">Date</span>
-</header>
+  <div class="flower-backdrop" id="flowerBackdrop"></div>
 
-<main class="container">
-  <section class="tab active" id="tab-daily">
-    <section class="sheet-card">
-      <h2 class="sheet-title"><span id="lbl_goalsTitle" class="editable-label">Goals For Today ✏️</span><button class="btn-soft" type="button" onclick="addStarGoal()">+ Goal</button></h2>
-      <div id="starGoalsList"></div>
-    </section>
-
-    <section class="sheet-card">
-      <h2 class="sheet-title"><span id="lbl_timetableTitle" class="editable-label">Daily Timetable ✏️</span></h2>
-      <div class="input-row">
-        <input id="ttStart" class="std-input" type="time" aria-label="Start time">
-        <input id="ttEnd" class="std-input" type="time" aria-label="End time">
-        <input id="ttTask" class="std-input" type="text" placeholder="What will you do?" aria-label="Timetable task">
-        <button class="mic-btn" type="button" aria-label="Voice input">🎙️</button>
-        <button class="btn" type="button" onclick="addTimetableBlock()">+ Block</button>
+  <header class="dashboard-header">
+    <div class="header-top">
+      <div>
+        <p class="eyebrow">YOUR LITTLE SPACE TO BLOOM</p>
+        <h1 id="customWallpaper">Productive <span>🌸</span></h1>
+        <p class="header-subtitle">A little progress every day ♡</p>
       </div>
-      <div id="timetableList"></div>
+      <div class="header-flower">🎀</div>
+    </div>
+    <div class="date-pill" id="todayDate"></div>
+  </header>
+
+  <main class="container">
+
+    <section class="welcome-card">
+      <div>
+        <p class="eyebrow">HELLO, LOVELY</p>
+        <h2>Make today beautiful ✨</h2>
+        <p>Small steps, big dreams and a grateful heart.</p>
+      </div>
+      <span class="welcome-decoration">🌷</span>
     </section>
 
-    <section class="sheet-card">
-      <h2 class="sheet-title"><span id="lbl_mealsTitle" class="editable-label">Meals &amp; Snacks ✏️</span><button class="btn-soft" type="button" onclick="addMealSlot()">+ Slot</button></h2>
-      <div id="mealSlotsList"></div>
+    <section class="dashboard-grid">
+
+      <section class="sheet-card" id="tab-daily">
+        <div class="sheet-title">
+          <span>🌸</span>
+          <h2>Daily Planner</h2>
+        </div>
+
+        <h3>Today's Goals</h3>
+        <div id="starGoalsList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Daily Timetable</h3>
+        <div id="timetableList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Meal Planner 🍓</h3>
+        <div id="mealSlotsList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Water Tracker 💧</h3>
+        <div class="water-widget">
+          <div id="waterDrops"></div>
+          <p><span id="waterCount">0</span> glasses</p>
+        </div>
+
+        <div class="soft-divider"></div>
+        <h3>Mindset of the Day</h3>
+        <textarea id="mindsetInput" placeholder="Today I choose to..."></textarea>
+
+        <div class="soft-divider"></div>
+        <h3>Gratitude Journal ♡</h3>
+        <div id="gratitudeList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>How are you feeling?</h3>
+        <div id="moodRow"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Focus Timer 🍅</h3>
+        <div class="pomo-widget">
+          <div id="pomoDisplay">25:00</div>
+          <p id="pomoModeLabel">Time to focus</p>
+          <button id="pomoStartBtn" onclick="startPomodoro()">Start ♡</button>
+        </div>
+
+        <div class="soft-divider"></div>
+        <h3>Little Reminders</h3>
+        <div class="input-row">
+          <input id="remTime" type="time">
+          <input id="remText" placeholder="Reminder...">
+        </div>
+        <button onclick="addReminder()">Add reminder +</button>
+        <div id="reminderList"></div>
+      </section>
+
+      <section class="sheet-card" id="tab-deen">
+        <div class="sheet-title">
+          <span>🌙</span>
+          <h2>Deen & Spirituality</h2>
+        </div>
+
+        <h3>Daily Salah</h3>
+        <div id="salahList"></div>
+        <p id="locLabel" class="muted-text"></p>
+
+        <div class="soft-divider"></div>
+        <h3>Daily Sadaqah</h3>
+        <div id="sadaqahBadge"></div>
+        <div class="input-row">
+          <input id="sadCause" placeholder="Cause">
+          <input id="sadAmount" type="number" placeholder="Amount">
+        </div>
+        <button onclick="addSadaqah()">Add sadaqah +</button>
+        <div id="sadaqahList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Tahajjud 🌙</h3>
+        <label class="check-row">
+          <input type="checkbox" id="tahajjudCheck">
+          I prayed Tahajjud
+        </label>
+        <input id="tahajjudTime" type="time">
+
+        <div class="soft-divider"></div>
+        <h3>Personal Duas</h3>
+        <input id="duaInput" placeholder="Write a dua...">
+        <button onclick="addDua()">Save dua ♡</button>
+        <div id="duaList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Dhikr Counter</h3>
+        <div id="dhikrCount">0</div>
+        <button onclick="incrementDhikr()">Count +</button>
+
+        <div class="soft-divider"></div>
+        <h3>Deen Goals</h3>
+        <input id="deenGoalInput" placeholder="Add a spiritual goal...">
+        <button onclick="addDeenGoal()">Add goal +</button>
+        <div id="deenGoalsList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Quran Progress 📖</h3>
+        <input id="quranSurah" placeholder="Surah">
+        <input id="quranJuz" type="number" min="0" max="30" placeholder="Juz completed">
+        <div id="quranFill" class="progress-track"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Fasting Tracker</h3>
+        <select id="fastCategory">
+          <option value="voluntary">Voluntary</option>
+          <option value="makeup">Make-up fast</option>
+          <option value="ramadan">Ramadan</option>
+        </select>
+        <input id="fastLabel" placeholder="Notes">
+        <button onclick="addFast()">Save fast +</button>
+        <div id="fastSummary"></div>
+        <div id="fastList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Daily Hadith</h3>
+        <div id="hadithText"></div>
+        <p id="hadithRef"></p>
+        <div class="button-row">
+          <button onclick="prevHadith()">← Previous</button>
+          <span id="hadithNum"></span>
+          <button onclick="nextHadith()">Next →</button>
+        </div>
+
+        <div class="soft-divider"></div>
+        <h3>Qibla Direction 🕋</h3>
+        <div id="qiblaDegBadge"></div>
+        <div id="qiblaNeedle" class="qibla-display">🧭</div>
+        <button onclick="detectSalahAndQibla()">Find my Qibla</button>
+      </section>
+
+      <section class="sheet-card" id="tab-wellness">
+        <div class="sheet-title">
+          <span>🩷</span>
+          <h2>Wellness & Self Care</h2>
+        </div>
+
+        <h3>Workout Tracker</h3>
+        <div class="input-row">
+          <input id="workName" placeholder="Workout">
+          <input id="workDur" type="number" placeholder="Minutes">
+        </div>
+        <button onclick="addWorkout()">Add workout +</button>
+        <div id="workoutList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Daily Check-in</h3>
+        <textarea id="checkinNote" placeholder="How are you feeling today?"></textarea>
+        <button onclick="saveCheckin()">Save check-in ♡</button>
+        <div id="checkinList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Skincare Routine 🧴</h3>
+        <select id="skinTime">
+          <option value="Morning">Morning</option>
+          <option value="Evening">Evening</option>
+        </select>
+        <input id="skinStep" placeholder="Skincare step">
+        <button onclick="addSkinStep()">Add step +</button>
+        <div id="skinList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Habit Tracker</h3>
+        <input id="habitInput" placeholder="New habit">
+        <button onclick="addHabit()">Add habit +</button>
+        <div id="habitList"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Cycle Tracker 🌷</h3>
+        <label>Period start date</label>
+        <input id="periodStart" type="date">
+        <label>Cycle length</label>
+        <input id="cycleLen" type="number" value="28">
+        <div id="periodInfo"></div>
+        <div id="cycleDayBadge"></div>
+        <div id="symptomTags"></div>
+        <button onclick="updatePeriod()">Update cycle</button>
+
+        <div class="soft-divider"></div>
+        <h3>Health Notes</h3>
+        <input id="healthSleep" type="number" placeholder="Hours slept">
+        <input id="healthSteps" type="number" placeholder="Steps today">
+        <button onclick="saveHealth()">Save health notes</button>
+      </section>
+
+      <section class="sheet-card" id="tab-week">
+        <div class="sheet-title">
+          <span>🗓️</span>
+          <h2>Weekly Planner</h2>
+        </div>
+        <div id="weekGrid" class="week-grid"></div>
+        <button onclick="addWeekSlotCard()">Add a plan +</button>
+      </section>
+
+      <section class="sheet-card" id="tab-budget">
+        <div class="sheet-title">
+          <span>💌</span>
+          <h2>Budget Planner</h2>
+        </div>
+        <div class="budget-summary">
+          <p>Total Balance</p>
+          <h2 id="totalBalance">£0.00</h2>
+        </div>
+        <div id="budgetDonut"></div>
+        <p id="budgetPct"></p>
+        <p id="budgetLeft"></p>
+        <input id="txName" placeholder="Transaction name">
+        <input id="txAmount" type="number" placeholder="Amount">
+        <select id="txType">
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+        <button onclick="addTransaction()">Add transaction +</button>
+        <label class="upload-label">
+          Import bank CSV
+          <input type="file" accept=".csv" onchange="importBankCSV(event)">
+        </label>
+        <div id="txList"></div>
+      </section>
+
+      <section class="sheet-card" id="tab-sync">
+        <div class="sheet-title">
+          <span>🎀</span>
+          <h2>Personalise Your Planner</h2>
+        </div>
+
+        <h3>Your Planner Name</h3>
+        <input id="bannerNameInput" placeholder="Productive">
+        <button onclick="saveBannerName()">Save name</button>
+
+        <div class="soft-divider"></div>
+        <h3>Wallpaper</h3>
+        <input type="file" accept="image/*" onchange="uploadGalleryBackdrop(event)">
+        <button onclick="resetBackdrop()">Reset wallpaper</button>
+
+        <div class="soft-divider"></div>
+        <h3>Choose Your Theme</h3>
+        <div class="theme-row">
+          <button onclick="setTheme('pink')">Pink 🌸</button>
+          <button onclick="setTheme('matcha')">Matcha 🍵</button>
+          <button onclick="setTheme('lavender')">Lavender 💜</button>
+        </div>
+
+        <div class="soft-divider"></div>
+        <h3>Custom App Links</h3>
+        <input id="customAppTitle" placeholder="App name">
+        <input id="customAppUrl" placeholder="Website link">
+        <button onclick="addCustomAppLink()">Add app +</button>
+        <div id="activeAppActions"></div>
+        <div id="customAppName"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Custom Sections</h3>
+        <input id="newSecTitle" placeholder="Section name">
+        <button onclick="createCustomSection()">Create section +</button>
+        <div id="customSections"></div>
+
+        <div class="soft-divider"></div>
+        <h3>Backup Your Planner</h3>
+        <button onclick="downloadBackup()">Download backup</button>
+        <label class="upload-label">
+          Restore backup
+          <input type="file" accept=".json" onchange="importBackup(event)">
+        </label>
+      </section>
+
     </section>
+  </main>
 
-    <section class="sheet-card">
-      <h2 class="sheet-title"><span id="lbl_waterTitle" class="editable-label">Water Tracker ✏️</span><span id="waterCount">0/5</span></h2>
-      <div class="water-box"><div id="waterDrops"></div><button class="btn-soft" type="button" onclick="changeWaterGoal(-1)">−</button><button class="btn-soft" type="button" onclick="changeWaterGoal(1)">+</button></div>
-    </section>
+  <nav class="bottom-nav">
+    <button onclick="switchTab('daily')">🌸<span>Daily</span></button>
+    <button onclick="switchTab('deen')">🌙<span>Deen</span></button>
+    <button onclick="switchTab('wellness')">🩷<span>Wellness</span></button>
+    <button onclick="switchTab('week')">🗓️<span>Week</span></button>
+    <button onclick="switchTab('budget')">💌<span>Budget</span></button>
+    <button onclick="switchTab('sync')">🎀<span>More</span></button>
+  </nav>
 
-    <section class="sheet-card">
-      <h2 class="sheet-title"><span id="lbl_mindsetTitle" class="editable-label">Daily Mindset &amp; Gratitude ✏️</span><button class="btn-soft" type="button" onclick="addGratitudeSlot()">+ Line</button></h2>
-      <input id="mindsetInput" class="std-input" type="text" placeholder="Today's intention..." oninput="updateTextField('mindset', this.value)">
-      <div id="gratitudeList"></div>
-      <button class="mic-btn" type="button" aria-label="Voice input">🎙️</button>
-    </section>
-
-    <section class="sheet-card">
-      <h2 class="sheet-title"><span id="lbl_moodTitle" class="editable-label">Mood Tracker ✏️</span></h2>
-      <div id="moodRow" class="mood-table" aria-label="Mood tracker"></div>
-    </section>
-
-    <section class="sheet-card">
-      <h2 class="sheet-title">Focus Timer ⏱️ <span id="pomoModeLabel">25m Focus</span></h2>
-      <div class="pomo-box"><span id="pomoDisplay" class="pomo-time">25:00</span><button id="pomoStartBtn" class="btn" type="button" onclick="togglePomo()">Start</button></div>
-      <div class="input-row"><button class="btn-soft" type="button" onclick="setPomoMode(25, '25m Focus')">25m</button><button class="btn-soft" type="button" onclick="setPomoMode(5, '5m Break')">5m</button><button class="btn-soft" type="button" onclick="resetPomo()">↻</button></div>
-    </section>
-
-    <section class="sheet-card">
-      <h2 class="sheet-title">Reminders &amp; Alarm Sync ⏰</h2>
-      <div class="input-row"><input id="remTime" class="std-input" type="time" aria-label="Reminder time"><input id="remText" class="std-input" type="text" placeholder="Reminder"><button class="mic-btn" type="button" aria-label="Voice input">🎙️</button><button class="btn" type="button" onclick="addReminder()">+</button></div>
-      <div id="reminderList"></div>
-    </section>
-    <section class="sheet-card"><button class="btn" type="button" onclick="shareTodaysWins()">💌 Share Today's Wins</button></section>
-  </section>
-
-  <section class="tab" id="tab-deen">
-    <section class="sheet-card"><h2 class="sheet-title">Hadith of the Day (40 An-Nawawi) ✨</h2><div id="hadithNum"></div><p id="hadithText"></p><small id="hadithRef"></small><div class="input-row"><button class="btn-soft" type="button" onclick="prevHadith()">↺</button><button class="btn-soft" type="button" onclick="nextHadith()">Next ↻</button></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Salah &amp; Sunnah Prayers 🕌 <button class="btn-soft" type="button" onclick="addPrayerSlot()">+ Prayer</button></h2><div id="salahList"></div><p id="locLabel">📍 Tap to fetch local times</p><button class="btn-soft" type="button" onclick="detectSalahAndQibla()">📍 Use My Location</button></section>
-    <section class="sheet-card"><h2 class="sheet-title">Sadaqah &amp; Akhirah Deeds 🤍 <span id="sadaqahBadge">0 deeds</span></h2><p>“Your smiling in the face of your brother is charity, and a good word is charity.”</p><div class="input-row"><button class="btn-soft" type="button" onclick="logSunnahSadaqah('Smiled')">😊 Smiled</button><button class="btn-soft" type="button" onclick="logSunnahSadaqah('Kind Words')">💬 Kind Words</button><button class="btn-soft" type="button" onclick="logSunnahSadaqah('Helped')">🤝 Helped</button><button class="btn-soft" type="button" onclick="logSunnahSadaqah('Shared Food')">🍲 Shared Food</button><button class="btn-soft" type="button" onclick="logSunnahSadaqah('Dua for Others')">🤲 Dua for Others</button></div><div class="input-row"><input id="sadCause" class="std-input" type="text" placeholder="Good deed"><input id="sadAmount" class="std-input" type="number" min="0" placeholder="Amount (optional)"><button class="mic-btn" type="button" aria-label="Voice input">🎙️</button><button class="btn" type="button" onclick="logMoneySadaqah()">+ Give</button></div><div id="sadaqahList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Tahajjud &amp; My Duas 🌙</h2><label class="toggle-row" id="tahajjudRow">Prayed Tahajjud Tonight <input id="tahajjudCheck" type="checkbox" onchange="toggleTahajjud()"></label><div class="input-row"><span>⏰</span><input id="tahajjudTime" class="std-input" type="time" onchange="updateTahajjudTime(this.value)"></div><h3>My Personal Duas</h3><div class="input-row"><input id="duaInput" class="std-input" type="text" placeholder="Write a dua"><button class="mic-btn" type="button" aria-label="Voice input">🎙️</button><button class="btn" type="button" onclick="addDua()">+ Dua</button></div><div id="duaList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Dhikr / Tasbih Counter 📿 <button class="btn-soft" type="button" onclick="resetDhikr()">Reset</button></h2><select class="std-input" onchange="changeDhikrPhrase(this.value)"><option>SubhanAllah (سبحان الله)</option><option>Alhamdulillah (الحمد لله)</option><option>Allahu Akbar (الله أكبر)</option><option>Astaghfirullah (أستغفر الله)</option><option>Salawat (اللهم صل على محمد)</option></select><button class="dhikr-btn" type="button" onclick="tapDhikr()"><span id="dhikrCount">0</span>TAP</button></section>
-    <section class="sheet-card"><h2 class="sheet-title">Deen Goals 🤲</h2><div class="input-row"><input id="deenGoalInput" class="std-input" type="text" placeholder="Add a deen goal"><button class="btn" type="button" onclick="addDeenGoal()">+ Goal</button></div><div id="deenGoalsList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Quran &amp; Fasting Tracker 📖</h2><div class="input-row"><input id="quranSurah" class="std-input" type="text" placeholder="Surah"><input id="quranJuz" class="std-input" type="number" min="0" max="30" placeholder="Juz" onchange="updateQuran()"></div><div class="prog-bar"><div id="quranFill" class="prog-fill"></div></div><div class="input-row"><button class="btn-soft" type="button">🌙 Ramadan</button><button class="btn-soft" type="button">✨ Sunnah</button></div><select id="fastCategory" class="std-input"><option>Ramadan Fast</option><option>Monday / Thursday</option><option>White Days (13-15)</option><option>Shawwal (6 Days)</option></select><input id="fastLabel" class="std-input" type="text" placeholder="Optional note"><button class="btn" type="button" onclick="logFast()">+ Log</button><div id="fastSummary"></div><div id="fastList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Qibla Compass 🧭 <span id="qiblaDegBadge">--°</span></h2><div class="compass-dial"><div id="qiblaNeedle" class="qibla-needle"></div></div><button class="btn-soft" type="button" onclick="enableLiveCompass()">🧭 Activate Live Phone Compass</button></section>
-  </section>
-
-  <section class="tab" id="tab-wellness">
-    <section class="sheet-card"><h2 class="sheet-title"><span id="lbl_workTitle">Workout Tracker ✏️</span></h2><div class="input-row"><input id="workName" class="std-input" type="text" placeholder="Workout"><input id="workDur" class="std-input" type="text" placeholder="Duration"><button class="mic-btn" type="button" aria-label="Voice input">🎙️</button><button class="btn" type="button" onclick="addWorkout()">+</button></div><div id="workoutList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title"><span id="lbl_mindfulTitle">Mindfulness &amp; Emotion Check-In ✏️</span></h2><div id="emotionTags"></div><textarea id="checkinNote" class="std-input" placeholder="How are you feeling?" oninput="updateCheckinNote(this.value)"></textarea><button class="mic-btn" type="button" aria-label="Voice input">🎙️</button><button class="btn" type="button" onclick="saveCheckinLog()">+ Save Emotion Check-In</button><div id="checkinHistory"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title"><span id="lbl_skinTitle">Skincare Routine ✏️</span></h2><div class="input-row"><select id="skinTime" class="std-input"><option value="AM">☀️ AM</option><option value="PM">🌙 PM</option></select><input id="skinStep" class="std-input" type="text" placeholder="Skincare step"><button class="btn" type="button" onclick="addSkin()">+</button></div><div id="skinList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Weekly Habit Streaks ✨ <span>M T W T F S S</span></h2><div class="input-row"><input id="habitInput" class="std-input" type="text" placeholder="New habit"><button class="btn" type="button" onclick="addHabit()">+</button></div><div id="habitList"></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Period &amp; Health Tracker 🌸 <span id="cycleDayBadge">Day 1</span></h2><div class="input-row"><label>Period start <input id="periodStart" class="std-input" type="date" onchange="updatePeriod()"></label><label>Cycle length <input id="cycleLen" class="std-input" type="number" min="1" max="60" value="28" onchange="updatePeriod()"></label></div><div id="periodInfo"></div><div id="symptomTags"></div><div class="input-row"><label>Sleep <input id="healthSleep" class="std-input" type="number" min="0" step="0.5" onchange="updateHealth()"></label><label>Steps <input id="healthSteps" class="std-input" type="number" min="0" onchange="updateHealth()"></label></div></section>
-  </section>
-
-  <section class="tab" id="tab-week">
-    <div id="weekGrid" class="week-grid"></div>
-    <p>Tap card to add tasks or ✏️ to rename</p>
-    <button class="btn-soft" type="button" onclick="addWeekSlotCard()">+ Day Slot</button>
-  </section>
-
-  <section class="tab" id="tab-budget">
-    <section class="sheet-card"><h2 class="sheet-title">Total Balance</h2><p id="totalBalance">£2,450.00</p><div class="input-row"><button class="btn" type="button" onclick="openTxModal('expense')">- Spend</button><button class="btn" type="button" onclick="openTxModal('income')">+ Save</button></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Monthly Budget</h2><div class="donut" id="budgetDonut"><div class="donut-inner" id="budgetPct">75%</div></div><p id="budgetLeft">£750 left</p></section>
-    <section class="sheet-card"><h2 class="sheet-title">Bank Sync &amp; Activity 🏦</h2><label class="btn-soft">📥 Bank CSV <input type="file" accept=".csv,text/csv" onchange="importBankCSV(event)" hidden></label><div id="txList"></div></section>
-  </section>
-
-  <section class="tab" id="tab-sync">
-    <section class="sheet-card"><h2 class="sheet-title">Gallery Backdrop &amp; Connected Apps 🔗</h2><p>🖼️ Photo Gallery Backdrop</p><label class="btn-soft">Upload <input type="file" accept="image/*" onchange="uploadGalleryBackdrop(event)" hidden></label><button class="btn-soft" type="button" onclick="resetBackdrop()">Flower</button><div id="activeAppActions"></div><div id="appSyncToggles"></div><div id="customUserSections"></div><div class="input-row"><input id="customAppTitle" class="std-input" type="text" placeholder="App name"><input id="customAppUrl" class="std-input" type="url" placeholder="App link"><button class="btn" type="button" onclick="addCustomAppLink()">+ App</button></div></section>
-    <section class="sheet-card"><h2 class="sheet-title">Theme, Name &amp; Custom Cards 🌸</h2><input id="customAppName" class="std-input" type="text" placeholder="Planner name"><div class="input-row"><button class="btn-soft" type="button" onclick="setTheme('pink')">🌸 Pink Flower</button><button class="btn-soft" type="button" onclick="setTheme('matcha')">🍵 Matcha</button><button class="btn-soft" type="button" onclick="setTheme('lavender')">🪻 Lavender</button></div><div class="input-row"><input id="newSecTitle" class="std-input" type="text" placeholder="Custom card title"><button class="btn" type="button" onclick="createCustomSection()">+ Card</button></div></section>
-    <section class="sheet-card"><button class="btn" type="button" onclick="downloadBackup()">⬇️ Save Backup</button><label class="btn-soft">⬆️ Restore <input type="file" accept="application/json,.json" onchange="importBackup(event)" hidden></label></section>
-  </section>
-</main>
-
-<nav aria-label="Planner navigation">
-  <button class="nav-btn active" type="button" onclick="switchTab('daily', this)"><span>🌸</span>Daily</button>
-  <button class="nav-btn" type="button" onclick="switchTab('deen', this)"><span>🕌</span>Deen</button>
-  <button class="nav-btn" type="button" onclick="switchTab('wellness', this)"><span>🧘‍♀️</span>Wellness</button>
-  <button class="nav-btn" type="button" onclick="switchTab('week', this)"><span>🌷</span>Week</button>
-  <button class="nav-btn" type="button" onclick="switchTab('budget', this)"><span>🐷</span>Budget</button>
-  <button class="nav-btn" type="button" onclick="switchTab('sync', this)"><span>🔗</span>Sync</button>
-</nav>
-
-<div id="txModal" class="modal-bg">
-  <div class="modal-box">
-    <h2>Log Entry</h2>
-    <input id="txLabel" class="std-input" type="text" placeholder="Description">
-    <input id="txAmount" class="std-input" type="number" min="0" step="0.01" placeholder="Amount">
-    <button class="btn" type="button" onclick="saveTx()">Save</button>
-    <button class="btn-soft" type="button" onclick="closeTxModal()">Cancel</button>
-  </div>
-</div>
+  <script src="script.js"></script>
+</body>
+</html>
