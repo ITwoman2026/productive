@@ -1,0 +1,113 @@
+
+/* PRODUCTIVE 🌸 — Soft Pink Planner */
+
+:root {
+  --pink: #f48fb1;
+  --light-pink: #fde8ef;
+  --pale-pink: #fff7f9;
+  --dark-pink: #d85d89;
+  --cream: #fffaf0;
+  --text: #59434c;
+  --white: #ffffff;
+  --shadow: 0 4px 18px rgba(216, 93, 137, 0.10);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: var(--pale-pink);
+  color: var(--text);
+  font-family: 'Nunito', 'Segoe UI', sans-serif;
+  line-height: 1.6;
+}
+
+main {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+h1, h2, h3 {
+  color: var(--dark-pink);
+}
+
+h1 {
+  text-align: center;
+  font-size: 2.2rem;
+}
+
+section {
+  background: var(--white);
+  border: 1px solid var(--light-pink);
+  border-radius: 18px;
+  padding: 20px;
+  margin: 18px 0;
+  box-shadow: var(--shadow);
+}
+
+button {
+  background: var(--pink);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font: inherit;
+  margin: 4px;
+}
+
+button:hover {
+  background: var(--dark-pink);
+}
+
+input, textarea, select {
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid #f4c4d4;
+  border-radius: 10px;
+  font: inherit;
+  color: var(--text);
+  background: #fffafd;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.card, .habit-card, .planner-card {
+  background: var(--pale-pink);
+  border: 1px solid var(--light-pink);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 10px 0;
+}
+
+label {
+  display: inline-block;
+  margin: 5px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 10px;
+  }
+
+  section {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  h1 {
+    font-size: 1.7rem;
+  }
+}
