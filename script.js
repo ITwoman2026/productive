@@ -1854,3 +1854,39 @@ document.addEventListener("DOMContentLoaded", () => {
     updatePlannerName(event.target.value);
   });
 });
+function switchTab(name, button) {
+    const sections = [
+        "daily",
+        "deen",
+        "wellness",
+        "week",
+        "budget",
+        "sync"
+    ];
+
+    sections.forEach(tab => {
+        const section = document.getElementById("tab-" + tab);
+        if (section) {
+            section.classList.toggle("active", tab === name);
+        }
+    });
+
+    document.querySelectorAll(".bottom-nav button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    if (button) {
+        button.classList.add("active");
+    } else {
+        const matchingButton = document.querySelector(
+            `.bottom-nav button[onclick*="${name}"]`
+        );
+        if (matchingButton) matchingButton.classList.add("active");
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    switchTab("daily");
+});
