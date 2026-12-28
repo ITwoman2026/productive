@@ -1012,3 +1012,145 @@ body[data-theme="lavender"] .tasbih-card {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* =========================================================
+   PRODUCTIVE 🌸 — AL-ARBA'IN AN-NAWAWIYYAH
+   Forty Hadith • Coquette pink styling
+   ========================================================= */
+
+.arbain-section,
+#arbainSection,
+#arbaeenSection {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.arbain-card,
+.hadith-card,
+#arbainHadithCard {
+  width: 100%;
+  min-width: 0;
+  margin: 14px 0;
+  padding: 22px 18px;
+  background: linear-gradient(145deg, #fffafd, #fff0f5);
+  border: 1px solid #f0d5e0;
+  border-radius: 22px;
+  box-shadow: 0 6px 20px rgba(201, 137, 162, 0.12);
+  overflow-wrap: anywhere;
+  animation: fadeIn 0.35s ease;
+}
+
+.arbain-title,
+#arbainTitle {
+  color: #cc7898;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.arbain-arabic,
+.hadith-arabic,
+#arbainArabic {
+  margin: 20px 0;
+  padding: 20px 14px;
+  color: #795467;
+  background: #fff7fa;
+  border: 1px solid #f2dce5;
+  border-radius: 17px;
+  font-family: "Amiri", "Traditional Arabic", serif;
+  font-size: clamp(23px, 6vw, 31px);
+  line-height: 2.1;
+  text-align: center;
+  direction: rtl;
+  overflow-wrap: anywhere;
+}
+
+.arbain-translation,
+.hadith-translation,
+#arbainTranslation {
+  padding: 16px;
+  color: #66515b;
+  background: #ffffff;
+  border-left: 3px solid #e9a9c0;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.arbain-reference,
+.hadith-reference,
+#arbainReference {
+  margin-top: 12px;
+  color: #a58c98;
+  text-align: center;
+  font-size: 12px;
+}
+
+.arbain-controls,
+.hadith-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.arbain-controls button,
+.hadith-controls button {
+  flex: 1 1 110px;
+}
+
+.arbain-progress,
+#arbainProgress {
+  margin: 12px 0;
+  color: #cc7898;
+  text-align: center;
+  font-weight: 700;
+}
+
+.arbain-progress-bar {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  background: #f8e8ee;
+  border-radius: 999px;
+}
+
+.arbain-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #eab1c6, #d98eaa);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+
+.arbain-bookmark,
+.arbain-favourite {
+  color: #cc7898;
+  background: #fff0f5;
+  border: 1px solid #f2dce5;
+}
+
+.arbain-notes,
+#arbainNotes {
+  width: 100%;
+  min-height: 90px;
+  padding: 13px;
+  background: #fffafd;
+  border: 1px solid #f2dce5;
+  border-radius: 14px;
+}
+
+@media (max-width: 380px) {
+  .arbain-card,
+  .hadith-card,
+  #arbainHadithCard {
+    padding: 15px 12px;
+  }
+
+  .arbain-arabic,
+  .hadith-arabic,
+  #arbainArabic {
+    padding: 15px 9px;
+  }
+}
