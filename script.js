@@ -659,7 +659,6 @@ function renderCalendar() {
       <button class="secondary" onclick="nextMonth()">›</button>
     </div>
     <div class="calendar-grid">
-      ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
         .map(day => `<div class="calendar-day"><strong>${day}</strong></div>`).join("")}
   `;
 
@@ -2664,3 +2663,312 @@ document.addEventListener("DOMContentLoaded", () => {
   updatePomodoroDisplay();
   renderDhikr();
 });
+
+
+
+/* ==========================================
+   PRODUCTIVE 🌸 — FULL AL-ARBA'IN HADITH READER
+   Loads the full Arabic and English Hadith texts.
+   Add this block at the VERY BOTTOM of script.js.
+========================================== */
+
+(function () {
+  "use strict";
+
+  const ARABIC_URL =
+    "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nawawi.json";
+
+  const ENGLISH_URL =
+    "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-nawawi.json";
+
+  const BOOKMARK_KEY = "productive_arbain_bookmarks";
+
+  let hadithEntries = [];
+  let currentHadith = 0;
+  let loadingHadith = false;
+
+  function getBookmarks() {
+    try {
+      return JSON.parse(localStorage.getItem(BOOKMARK_KEY) || "[]");
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function saveBookmarks(bookmarks) {
+    localStorage.setItem(BOOKMARK_KEY, JSON.stringify(bookmarks));
+  }
+
+  function makeElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function getReader() {
+    let reader = document.getElementById("arbainHadithCard");
+
+    if (!reader) {
+      reader = document.getElementById("arbainSection");
+    }
+
+    if (!reader) {
+      reader = document.getElementById("arbaeenSection");
+    }
+
+    return reader;
+  }
+
+  function showMessage(message) {
+    const reader = getReader();
+    if (!reader) return;
+
+    reader.replaceChildren(
+      makeElement("p", "arbain-loading-message", message)
+    );
+  }
+
+  function cleanText(value) {
+    const temporary = document.createElement("div");
+    temporary.innerHTML = String(value || "");
+    return temporary.textContent.trim();
+  }
+
+  async function loadHadiths() {
+    if (hadithEntries.length) return hadithEntries;
+    if (loadingHadith) return [];
+
+    loadingHadith = true;
+    showMessage("Loading the full Hadith collection… ♡");
+
+    try {
+      const responses = await Promise.all([
+        fetch(ARABIC_URL),
+        fetch(ENGLISH_URL)
+      ]);
+
+      if (!responses[0].ok || !responses[1].ok) {
+        throw new Error("The Hadith source could not be reached.");
+      }
+
+      const arabicData = await responses[0].json();
+      const englishData = await responses[1].json();
+
+      const arabicHadiths = arabicData.hadiths || [];
+      const englishHadiths = englishData.hadiths || [];
+
+      const englishByNumber = new Map(
+        englishHadiths.map(item => [
+          Number(item.hadithnumber),
+          item
+        ])
+      );
+
+      hadithEntries = arabicHadiths
+        .map(arabic => {
+          const number = Number(arabic.hadithnumber);
+          const english = englishByNumber.get(number);
+
+          if (!english || !arabic.text || !english.text) return null;
+
+          return {
+            number,
+            arabic: cleanText(arabic.text),
+            english: cleanText(english.text)
+          };
+        })
+        .filter(Boolean);
+
+      if (!hadithEntries.length) {
+        throw new Error("No Hadith entries were returned.");
+      }
+
+      currentHadith = Math.min(
+        currentHadith,
+        hadithEntries.length - 1
+      );
+
+      return hadithEntries;
+
+    } catch (error) {
+      console.error("Hadith loading error:", error);
+
+      showMessage(
+        "The Hadith texts could not load. Please check your internet connection and try again. ♡"
+      );
+
+      return [];
+
+    } finally {
+      loadingHadith = false;
+    }
+  }
+
+  function renderReader() {
+    const reader = getReader();
+    if (!reader || !hadithEntries.length) return;
+
+    const hadith = hadithEntries[currentHadith];
+    const bookmarks = getBookmarks();
+    const isBookmarked = bookmarks.includes(hadith.number);
+
+    reader.replaceChildren();
+
+    const wrapper = makeElement("div", "arbain-reader-inner");
+
+    const heading = makeElement(
+      "p",
+      "arbain-counter",
+      `♡ Hadith ${hadith.number} of ${hadithEntries.length} ♡`
+    );
+
+    const progress = makeElement("div", "arbain-progress");
+    const progressFill = makeElement("div", "arbain-progress-fill");
+
+    progressFill.style.width =
+      `${((currentHadith + 1) / hadithEntries.length) * 100}%`;
+
+    progress.appendChild(progressFill);
+
+    const arabicHeading = makeElement(
+      "h3",
+      "arbain-language-heading",
+      "النص العربي · Arabic"
+    );
+
+    const arabicText = makeElement(
+      "p",
+      "arbain-arabic",
+      hadith.arabic
+    );
+
+    arabicText.setAttribute("dir", "rtl");
+    arabicText.setAttribute("lang", "ar");
+
+    const englishHeading = makeElement(
+      "h3",
+      "arbain-language-heading",
+      "English translation"
+    );
+
+    const englishText = makeElement(
+      "p",
+      "arbain-translation",
+      hadith.english
+    );
+
+    const reference = makeElement(
+      "p",
+      "arbain-reference",
+      `Al-Arba'in an-Nawawiyyah · Hadith ${hadith.number}`
+    );
+
+    const controls = makeElement("div", "arbain-controls");
+
+    const previous = makeElement(
+      "button",
+      "coquette-button arbain-previous",
+      "♡ Previous"
+    );
+
+    previous.type = "button";
+    previous.disabled = currentHadith === 0;
+    previous.addEventListener("click", () => {
+      if (currentHadith > 0) {
+        currentHadith--;
+        renderReader();
+      }
+    });
+
+    const next = makeElement(
+      "button",
+      "coquette-button arbain-next",
+      "Next ♡"
+    );
+
+    next.type = "button";
+    next.disabled = currentHadith === hadithEntries.length - 1;
+    next.addEventListener("click", () => {
+      if (currentHadith < hadithEntries.length - 1) {
+        currentHadith++;
+        renderReader();
+      }
+    });
+
+    const bookmark = makeElement(
+      "button",
+      "coquette-button arbain-bookmark",
+      isBookmarked ? "♥ Saved" : "♡ Save Hadith"
+    );
+
+    bookmark.type = "button";
+    bookmark.addEventListener("click", () => {
+      const updated = getBookmarks();
+
+      if (updated.includes(hadith.number)) {
+        saveBookmarks(
+          updated.filter(number => number !== hadith.number)
+        );
+      } else {
+        updated.push(hadith.number);
+        saveBookmarks(updated);
+      }
+
+      renderReader();
+    });
+
+    controls.append(previous, next);
+
+    wrapper.append(
+      heading,
+      progress,
+      arabicHeading,
+      arabicText,
+      englishHeading,
+      englishText,
+      reference,
+      controls,
+      bookmark
+    );
+
+    reader.appendChild(wrapper);
+  }
+
+  window.renderArbain = async function () {
+    const reader = getReader();
+
+    if (!reader) {
+      console.warn(
+        "Hadith reader container not found. Expected #arbainHadithCard."
+      );
+      return;
+    }
+
+    if (!hadithEntries.length) {
+      await loadHadiths();
+    }
+
+    if (hadithEntries.length) {
+      renderReader();
+    }
+  };
+
+  window.prevHadith = function () {
+    if (currentHadith > 0) {
+      currentHadith--;
+      renderReader();
+    }
+  };
+
+  window.nextHadith = function () {
+    if (currentHadith < hadithEntries.length - 1) {
+      currentHadith++;
+      renderReader();
+    }
+  };
+
+  // Load the real Hadith text when the page opens.
+  window.renderArbain();
+
+})();
