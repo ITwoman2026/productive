@@ -19,16 +19,21 @@
 
 * {
   box-sizing: border-box;
+  min-width: 0;
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
   margin: 0;
   padding: 0 0 110px;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   background:
     radial-gradient(circle at 10% 5%,#ffe8f0 0,transparent 25%),
     linear-gradient(145deg,#fff8fa,#fff5f7 55%,#fffaf3);
@@ -39,6 +44,7 @@ body {
 
 button,input,textarea,select {
   font: inherit;
+  max-width: 100%;
 }
 
 button {
@@ -119,6 +125,7 @@ label {
 
 .dashboard-header {
   max-width: 1250px;
+  width: 100%;
   margin: 0 auto;
   padding: 30px 24px 18px;
 }
@@ -127,6 +134,7 @@ label {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .eyebrow {
@@ -156,6 +164,7 @@ label {
 .header-flower {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 66px;
   height: 66px;
   background: white;
@@ -180,6 +189,7 @@ label {
 
 .container {
   width: min(1250px,100%);
+  max-width: 100%;
   padding: 0 24px;
   margin: 0 auto;
 }
@@ -190,6 +200,7 @@ label {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 25px 28px;
   margin: 10px 0 22px;
   border-radius: 25px;
@@ -214,6 +225,7 @@ label {
 
 .welcome-decoration {
   font-size: 42px;
+  flex-shrink: 0;
   animation: gentleFloat 3s ease-in-out infinite;
 }
 
@@ -228,6 +240,8 @@ label {
 
 .sheet-card {
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
   padding: 23px;
   background: rgba(255,255,255,.93);
   border: 1px solid var(--border);
@@ -252,6 +266,7 @@ label {
 
 .sheet-title span {
   font-size: 23px;
+  flex-shrink: 0;
 }
 
 .sheet-title h2 {
@@ -259,6 +274,7 @@ label {
   font-size: 21px;
   color: #b96c8b;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .sheet-card h3 {
@@ -269,6 +285,7 @@ label {
 
 .sheet-card p {
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .soft-divider {
@@ -291,10 +308,12 @@ label {
   display: flex;
   gap: 8px;
   align-items: center;
+  max-width: 100%;
 }
 
 .input-row > * {
   min-width: 0;
+  max-width: 100%;
 }
 
 .button-row,.theme-row {
@@ -427,6 +446,67 @@ label {
   transition: width .5s ease;
 }
 
+/* SALAH - MOBILE WIDTH FIX */
+
+#salahList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#salahList > label,
+#salahList .planner-list-item {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  margin: 0;
+  background: #fff8fa;
+  border: 1px solid #f5dce6;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+
+#salahList input[type="checkbox"] {
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: var(--pink-dark);
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  max-width: 19px;
+  flex: 0 0 19px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+#salahList label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#salahList label span:last-child {
+  margin-left: auto !important;
+  color: var(--pink-dark);
+  flex-shrink: 0;
+}
+
+#tab-deen,
+#tab-deen .dashboard-grid,
+#tab-deen .sheet-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* TASBIH */
 
 .tasbih-card {
@@ -480,6 +560,7 @@ label {
 .tasbih-ring {
   width: 185px;
   height: 185px;
+  max-width: 100%;
   margin: 15px auto 20px;
   display: flex;
   flex-direction: column;
@@ -603,7 +684,6 @@ label {
 #mealSlotsList > *,
 #gratitudeList > *,
 #reminderList > *,
-#salahList > *,
 #sadaqahList > *,
 #duaList > *,
 #deenGoalsList > *,
@@ -634,6 +714,7 @@ label {
   align-items: center;
   gap: 5px;
   width: min(1050px,calc(100% - 24px));
+  max-width: calc(100% - 24px);
   padding: 9px;
   overflow-x: auto;
   background: rgba(255,255,255,.95);
@@ -697,6 +778,8 @@ label {
 #tab-sync {
   display: none;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   grid-column: 1 / -1;
 }
 
@@ -813,7 +896,7 @@ body[data-theme="lavender"] .tasbih-card {
   }
 
   .dashboard-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
     gap: 14px;
   }
 
@@ -836,7 +919,7 @@ body[data-theme="lavender"] .tasbih-card {
   }
 
   .dashboard-widgets {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 9px;
   }
 
@@ -847,6 +930,7 @@ body[data-theme="lavender"] .tasbih-card {
   .bottom-nav {
     bottom: 8px;
     width: calc(100% - 14px);
+    max-width: calc(100% - 14px);
     padding: 6px 4px;
     border-radius: 19px;
   }
@@ -862,7 +946,7 @@ body[data-theme="lavender"] .tasbih-card {
   }
 
   .week-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .input-row {
@@ -876,6 +960,43 @@ body[data-theme="lavender"] .tasbih-card {
 
   .tasbih-ring span {
     font-size: 42px;
+  }
+
+  #salahList > label,
+  #salahList .planner-list-item {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  #salahList label span {
+    font-size: 13px;
+  }
+}
+
+/* SMALL PHONES */
+
+@media (max-width:380px) {
+  .container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .sheet-card {
+    padding: 14px;
+  }
+
+  .dashboard-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  #salahList > label,
+  #salahList .planner-list-item {
+    padding: 11px 9px;
+  }
+
+  #salahList label span {
+    font-size: 12px;
   }
 }
 
