@@ -1,4 +1,5 @@
-/* Productive 🌸 — Complete Planner JavaScript */
+
+/* Productive 🌸 — Updated Complete Planner JavaScript */
 "use strict";
 
 /* --------------------------------------------------
@@ -16,7 +17,13 @@ const load = (key, fallback = []) => {
 };
 
 const save = (key, value) => {
-  localStorage.setItem("productive_" + key, JSON.stringify(value));
+  try {
+    localStorage.setItem("productive_" + key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    console.error("Could not save planner data:", error);
+    return false;
+  }
 };
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -27,11 +34,36 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "'": "&#39;"
 })[char]);
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+function todayKey() {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 function addItem(list, key, value) {
   list.push(value);
   save(key, list);
+}
+
+function promptEntry(question) {
+  const answer = prompt(question);
+  return answer && answer.trim() ? answer.trim() : "";
+}
+
+function renderList(id, items, key, formatter) {
+  const el = $(id);
+  if (!el) return;
+
+  el.innerHTML = items.map((item, index) => `
+    <div class="planner-card">
+      ${formatter(item, index)}
+      <button type="button"
+        onclick="removeItem('${key}', ${index})"
+        aria-label="Delete item">✕</button>
+    </div>
+  `).join("");
 }
 
 function removeItem(key, index) {
@@ -44,24 +76,6 @@ function removeItem(key, index) {
   }
 
   renderAll();
-}
-
-function renderList(id, items, key, formatter) {
-  const el = $(id);
-  if (!el) return;
-
-  el.innerHTML = items.map((item, index) => `
-    <div class="planner-card">
-      ${formatter(item, index)}
-      <button type="button" onclick="removeItem('${key}', ${index})"
-        aria-label="Delete item">✕</button>
-    </div>
-  `).join("");
-}
-
-function promptEntry(question) {
-  const answer = prompt(question);
-  return answer && answer.trim() ? answer.trim() : "";
 }
 
 /* --------------------------------------------------
@@ -231,6 +245,7 @@ function renderMood() {
 
   el.innerHTML = moods.map(mood => `
     <button type="button" class="btn-soft"
+      aria-label="Choose mood ${mood}"
       onclick="setMood('${mood}')">${mood}</button>
   `).join("") + `
     <p>Today's mood: ${escapeHTML(state.mood.today || "Not selected")}</p>
@@ -460,6 +475,7 @@ function renderSalah() {
   if (!el) return;
 
   const checked = deenLoad("salah") || {};
+  const extras = deenLoad("extraPrayers") || [];
 
   el.innerHTML = salahNames.map(name => `
     <label>
@@ -468,6 +484,15 @@ function renderSalah() {
         onchange="setSalah('${name}', this.checked)">
       ${name}
     </label>
+  `).join("") + extras.map((name, index) => `
+    <label>
+      <input type="checkbox"
+        ${checked[name] ? "checked" : ""}
+        onchange="setSalah('${escapeHTML(name)}', this.checked)">
+      ${escapeHTML(name)}
+      <button type="button"
+        onclick="removePrayerSlot(${index})">✕</button>
+    </label>
   `).join("");
 }
 
@@ -475,6 +500,35 @@ function setSalah(name, value) {
   const checked = deenLoad("salah") || {};
   checked[name] = value;
   deenSave("salah", checked);
+}
+
+function addPrayerSlot() {
+  const name = promptEntry("Enter the name of an additional prayer:");
+  if (!name) return;
+
+  const extras = deenLoad("extraPrayers") || [];
+
+  if (salahNames.includes(name) || extras.includes(name)) {
+    return alert("That prayer is already listed.");
+  }
+
+  extras.push(name);
+  deenSave("extraPrayers", extras);
+  renderSalah();
+}
+
+function removePrayerSlot(index) {
+  const extras = deenLoad("extraPrayers") || [];
+  const name = extras[index];
+
+  extras.splice(index, 1);
+  deenSave("extraPrayers", extras);
+
+  const checked = deenLoad("salah") || {};
+  delete checked[name];
+  deenSave("salah", checked);
+
+  renderSalah();
 }
 
 /* --------------------------------------------------
@@ -610,41 +664,77 @@ function renderFasts() {
 }
 
 /* --------------------------------------------------
-   HADITH NAVIGATION
-   Navigation only: add verified text before displaying
-   religious quotations in the app.
+   HADITH
 -------------------------------------------------- */
 
 let hadithIndex = 1;
 
+const verifiedHadith = {
+  1: {
+    text: "Actions are judged by intentions, and every person will have what they intended. Whoever migrates for Allah and His Messenger, their migration is for Allah and His Messenger; and whoever migrates for worldly gain or to marry, their migration is for what they migrated for.",
+    reference: "Narrated by Umar ibn al-Khattab (RA). Sahih al-Bukhari 1 and Sahih Muslim 1907. An-Nawawi's Forty Hadith, Hadith 1."
+  }
+};
+
 function showHadith() {
+  const hadith = verifiedHadith[hadithIndex];
+
   if ($("hadithNum")) {
     $("hadithNum").textContent = "Hadith " + hadithIndex + " of 40";
   }
 
   if ($("hadithText")) {
-    $("hadithText").textContent =
-      "Hadith text for this entry has not yet been added.";
+    $("hadithText").textContent = hadith
+      ? hadith.text
+      : "This Hadith has not yet been added. Please check back later.";
   }
 
   if ($("hadithRef")) {
-    $("hadithRef").textContent = "Al-Nawawi's Forty Hadith";
+    $("hadithRef").textContent = hadith
+      ? hadith.reference
+      : "An-Nawawi's Forty Hadith";
   }
 }
 
 function prevHadith() {
-  hadithIndex = hadithIndex <= 1 ? 40 : hadithIndex - 1;
+  if (hadithIndex <= 1) {
+    return alert("You are already viewing the first Hadith.");
+  }
+
+  hadithIndex--;
   showHadith();
 }
 
 function nextHadith() {
-  hadithIndex = hadithIndex >= 40 ? 1 : hadithIndex + 1;
+  if (hadithIndex >= 40) {
+    hadithIndex = 1;
+  } else {
+    hadithIndex++;
+  }
+
   showHadith();
 }
 
 /* --------------------------------------------------
    LOCATION AND QIBLA
 -------------------------------------------------- */
+
+let qiblaBearing = null;
+let compassEnabled = false;
+
+function calculateQibla(lat, lon) {
+  const kaabaLat = 21.4225 * Math.PI / 180;
+  const kaabaLon = 39.8262 * Math.PI / 180;
+  const userLat = lat * Math.PI / 180;
+  const userLon = lon * Math.PI / 180;
+  const difference = kaabaLon - userLon;
+
+  const y = Math.sin(difference);
+  const x = Math.cos(userLat) * Math.tan(kaabaLat) -
+    Math.sin(userLat) * Math.cos(difference);
+
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
 
 function detectSalahAndQibla() {
   if (!navigator.geolocation) {
@@ -660,32 +750,21 @@ function detectSalahAndQibla() {
       const lat = position.coords.latitude;
       const lon = position.coords.longitude;
 
+      qiblaBearing = calculateQibla(lat, lon);
+
       if ($("locLabel")) {
         $("locLabel").textContent =
           `Location received: ${lat.toFixed(3)}, ${lon.toFixed(3)}.`;
       }
 
-      // Approximate initial bearing from the location to the Kaaba.
-      const kaabaLat = 21.4225 * Math.PI / 180;
-      const kaabaLon = 39.8262 * Math.PI / 180;
-      const userLat = lat * Math.PI / 180;
-      const userLon = lon * Math.PI / 180;
-      const difference = kaabaLon - userLon;
-
-      const y = Math.sin(difference);
-      const x = Math.cos(userLat) * Math.tan(kaabaLat) -
-        Math.sin(userLat) * Math.cos(difference);
-
-      const bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-
       if ($("qiblaDegBadge")) {
         $("qiblaDegBadge").textContent =
-          Math.round(bearing) + "° from true north";
+          Math.round(qiblaBearing) + "° from true north";
       }
 
       if ($("qiblaNeedle")) {
         $("qiblaNeedle").style.transform =
-          `rotate(${bearing}deg)`;
+          `rotate(${qiblaBearing}deg)`;
       }
     },
     () => {
@@ -699,11 +778,47 @@ function detectSalahAndQibla() {
   );
 }
 
-function enableLiveCompass() {
-  alert(
-    "Your Qibla direction can be calculated from your location. " +
-    "A live rotating compass needs a compatible phone sensor and permission."
-  );
+function handleCompassOrientation(event) {
+  let heading = event.webkitCompassHeading;
+
+  if (typeof heading !== "number" && typeof event.alpha === "number") {
+    heading = 360 - event.alpha;
+  }
+
+  if (typeof heading !== "number" || qiblaBearing === null) return;
+
+  const rotation = (qiblaBearing - heading + 360) % 360;
+
+  if ($("qiblaNeedle")) {
+    $("qiblaNeedle").style.transform = `rotate(${rotation}deg)`;
+  }
+}
+
+async function enableLiveCompass() {
+  if (qiblaBearing === null) {
+    return alert("Please calculate your Qibla direction first.");
+  }
+
+  if (!("DeviceOrientationEvent" in window)) {
+    return alert("This device does not support a live compass.");
+  }
+
+  try {
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      const permission = await DeviceOrientationEvent.requestPermission();
+
+      if (permission !== "granted") {
+        return alert("Compass permission was not granted.");
+      }
+    }
+
+    window.addEventListener("deviceorientation", handleCompassOrientation);
+    compassEnabled = true;
+
+    alert("Live compass enabled. Hold your phone flat for the best result.");
+  } catch {
+    alert("Your device could not enable the live compass.");
+  }
 }
 
 /* --------------------------------------------------
@@ -756,10 +871,19 @@ function renderDeen() {
 -------------------------------------------------- */
 
 function addWorkout() {
-  const workout = promptEntry("What workout did you do?");
+  const input = $("workName");
+  const durationInput = $("workDur");
+
+  const workout = input?.value.trim() ||
+    promptEntry("What workout did you do?");
+
   if (!workout) return;
 
-  const duration = prompt("How many minutes? (Optional)") || "";
+  const duration = durationInput?.value.trim() || "";
+
+  if (duration && (!Number.isFinite(Number(duration)) || Number(duration) < 0)) {
+    return alert("Please enter a valid workout duration.");
+  }
 
   const items = load("wellness_workouts");
   items.push({
@@ -769,74 +893,16 @@ function addWorkout() {
   });
 
   save("wellness_workouts", items);
+
+  if (input) input.value = "";
+  if (durationInput) durationInput.value = "";
+
   renderWellness();
 }
 
-function renderWellness() {
-  const workouts = load("wellness_workouts");
-  const workoutList = $("workoutList");
-
-  if (workoutList) {
-    workoutList.innerHTML = workouts.map((item, index) => `
-      <div class="planner-card">
-        ${escapeHTML(item.text)}
-        ${item.duration ? " — " + escapeHTML(item.duration) + " min" : ""}
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button" onclick="removeWellness('workouts', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-
-  const checkins = load("wellness_checkins");
-  const checkinList = $("checkinList");
-
-  if (checkinList) {
-    checkinList.innerHTML = checkins.map((item, index) => `
-      <div class="planner-card">
-        ${escapeHTML(item.text)}
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button" onclick="removeWellness('checkins', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-
-  const skincare = load("wellness_skincare");
-  const skinList = $("skinList");
-
-  if (skinList) {
-    skinList.innerHTML = skincare.map((item, index) => `
-      <div class="planner-card">
-        ${escapeHTML(item.text)}
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button" onclick="removeWellness('skincare', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-
-  const habits = load("wellness_habits");
-  const habitList = $("habitList");
-
-  if (habitList) {
-    habitList.innerHTML = habits.map((item, index) => `
-      <div class="planner-card">
-        <label>
-          <input type="checkbox" ${item.done ? "checked" : ""}
-            onchange="toggleWellnessHabit(${index}, this.checked)">
-          ${escapeHTML(item.text)}
-        </label>
-        <button type="button" onclick="removeWellness('habits', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-}
-
-function removeWellness(type, index) {
-  const key = "wellness_" + type;
-  const items = load(key);
-  items.splice(index, 1);
-  save(key, items);
-  renderWellness();
-}
+/* --------------------------------------------------
+   WELLNESS — CHECK-INS
+-------------------------------------------------- */
 
 function saveCheckinLog() {
   const text = $("checkinNote")?.value.trim() ||
@@ -860,18 +926,32 @@ function updateCheckinNote(value) {
 }
 
 /* --------------------------------------------------
-   WELLNESS — SKINCARE AND HABITS
+   WELLNESS — SKINCARE
 -------------------------------------------------- */
 
 function addSkin() {
-  const text = promptEntry("What skincare step or product did you use?");
-  if (!text) return;
+  const timeInput = $("skinTime");
+  const stepInput = $("skinStep");
+
+  const step = stepInput?.value.trim() ||
+    promptEntry("What skincare step or product did you use?");
+
+  if (!step) return;
+
+  const time = timeInput?.value || "";
+  const text = time ? `${time}: ${step}` : step;
 
   const items = load("wellness_skincare");
   items.push({ text, date: todayKey() });
   save("wellness_skincare", items);
+
+  if (stepInput) stepInput.value = "";
   renderWellness();
 }
+
+/* --------------------------------------------------
+   WELLNESS — HABITS
+-------------------------------------------------- */
 
 function addHabit() {
   const text = promptEntry("What habit would you like to track?");
@@ -892,33 +972,171 @@ function toggleWellnessHabit(index, done) {
   renderWellness();
 }
 
+function removeWellness(type, index) {
+  const key = "wellness_" + type;
+  const items = load(key);
+
+  items.splice(index, 1);
+  save(key, items);
+  renderWellness();
+}
+
 /* --------------------------------------------------
-   WELLNESS — PERIOD AND HEALTH NOTES
+   WELLNESS — PERIOD TRACKER
 -------------------------------------------------- */
 
 function updatePeriod() {
-  const date = $("periodDate")?.value ||
-    prompt("Enter the date (YYYY-MM-DD):");
+  const dateInput = $("periodStart");
+  const cycleInput = $("cycleLen");
 
-  if (!date) return;
+  const date = dateInput?.value;
+
+  if (!date) {
+    return alert("Please select the first day of your period.");
+  }
+
+  const startDate = new Date(date + "T00:00:00");
+
+  if (Number.isNaN(startDate.getTime()) || date > todayKey()) {
+    return alert("Please enter a valid date that is not in the future.");
+  }
+
+  const cycleLength = Number(cycleInput?.value || 28);
+
+  if (!Number.isInteger(cycleLength) || cycleLength < 15 || cycleLength > 60) {
+    return alert("Please enter a cycle length between 15 and 60 days.");
+  }
 
   save("wellness_period_date", date);
+  save("wellness_cycle_length", cycleLength);
 
-  const note = $("periodNote")?.value || "";
-  save("wellness_period_note", note);
+  const today = new Date(todayKey() + "T00:00:00");
+  const daysSince = Math.floor(
+    (today - startDate) / (1000 * 60 * 60 * 24)
+  );
 
-  if ($("periodStatus")) {
-    $("periodStatus").textContent = "Date saved: " + date;
-  } else {
-    alert("Your period tracker entry has been saved.");
+  const cycleDay = (daysSince % cycleLength) + 1;
+  const nextDate = new Date(startDate);
+  nextDate.setDate(startDate.getDate() + (Math.floor(daysSince / cycleLength) + 1) * cycleLength);
+
+  const nextPeriod = nextDate.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  if ($("cycleDayBadge")) {
+    $("cycleDayBadge").textContent = "Cycle day " + cycleDay;
+  }
+
+  if ($("periodInfo")) {
+    $("periodInfo").textContent =
+      `Estimated next period: ${nextPeriod}. This is only a calendar estimate.`;
   }
 }
 
+/* --------------------------------------------------
+   WELLNESS — HEALTH NOTES
+-------------------------------------------------- */
+
 function updateHealth() {
-  save("healthSleep", $("healthSleep")?.value || "");
-  save("healthSteps", $("healthSteps")?.value || "");
+  const sleep = $("healthSleep")?.value || "";
+  const steps = $("healthSteps")?.value || "";
+
+  save("healthSleep", sleep);
+  save("healthSteps", steps);
 
   alert("Your health notes have been saved on this device.");
+}
+
+/* --------------------------------------------------
+   RENDER WELLNESS
+-------------------------------------------------- */
+
+function renderWellness() {
+  const workouts = load("wellness_workouts");
+  const workoutList = $("workoutList");
+
+  if (workoutList) {
+    workoutList.innerHTML = workouts.map((item, index) => `
+      <div class="planner-card">
+        ${escapeHTML(item.text)}
+        ${item.duration ? " — " + escapeHTML(item.duration) + " min" : ""}
+        <small>${escapeHTML(item.date)}</small>
+        <button type="button"
+          onclick="removeWellness('workouts', ${index})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  const checkins = load("wellness_checkins");
+  const checkinList = $("checkinHistory");
+
+  if (checkinList) {
+    checkinList.innerHTML = checkins.map((item, index) => `
+      <div class="planner-card">
+        ${escapeHTML(item.text)}
+        <small>${escapeHTML(item.date)}</small>
+        <button type="button"
+          onclick="removeWellness('checkins', ${index})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  const skincare = load("wellness_skincare");
+  const skinList = $("skinList");
+
+  if (skinList) {
+    skinList.innerHTML = skincare.map((item, index) => `
+      <div class="planner-card">
+        ${escapeHTML(item.text)}
+        <small>${escapeHTML(item.date)}</small>
+        <button type="button"
+          onclick="removeWellness('skincare', ${index})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  const habits = load("wellness_habits");
+  const habitList = $("habitList");
+
+  if (habitList) {
+    habitList.innerHTML = habits.map((item, index) => `
+      <div class="planner-card">
+        <label>
+          <input type="checkbox" ${item.done ? "checked" : ""}
+            onchange="toggleWellnessHabit(${index}, this.checked)">
+          ${escapeHTML(item.text)}
+        </label>
+        <button type="button"
+          onclick="removeWellness('habits', ${index})">✕</button>
+      </div>
+    `).join("");
+  }
+
+  if ($("checkinNote")) {
+    $("checkinNote").value = load("checkinNote", "");
+  }
+
+  if ($("periodStart")) {
+    $("periodStart").value = load("wellness_period_date", "");
+  }
+
+  if ($("cycleLen")) {
+    $("cycleLen").value = load("wellness_cycle_length", 28);
+  }
+
+  if ($("periodStart")?.value) {
+    updatePeriod();
+  }
+
+  if ($("healthSleep")) {
+    $("healthSleep").value = load("healthSleep", "");
+  }
+
+  if ($("healthSteps")) {
+    $("healthSteps").value = load("healthSteps", "");
+  }
 }
 
 /* --------------------------------------------------
@@ -945,17 +1163,21 @@ function addWeekSlotCard() {
     return alert("Please enter a valid day of the week.");
   }
 
-  const task = promptEntry("What would you like to plan?");
+  addWeekTaskForDay(cleanDay);
+}
+
+function addWeekTaskForDay(day) {
+  const task = promptEntry("What would you like to plan for " + day + "?");
   if (!task) return;
 
   const time = prompt("What time? (Optional)") || "";
   const items = load("week_slots");
 
   items.push({
-    day: cleanDay,
+    day,
     task,
     time,
-    id: Date.now()
+    id: Date.now() + Math.random()
   });
 
   save("week_slots", items);
@@ -979,7 +1201,7 @@ function renderWeek() {
             ${escapeHTML(item.time)}
             ${escapeHTML(item.task)}
             <button type="button"
-              onclick="deleteWeekSlot(${item.id})">✕</button>
+              onclick="deleteWeekSlot(${JSON.stringify(item.id)})">✕</button>
           </div>
         `).join("")}
         <button type="button" class="btn-soft"
@@ -989,20 +1211,11 @@ function renderWeek() {
   }).join("");
 }
 
-function addWeekTaskForDay(day) {
-  const task = promptEntry("What would you like to plan for " + day + "?");
-  if (!task) return;
-
-  const time = prompt("What time? (Optional)") || "";
-  const items = load("week_slots");
-
-  items.push({ day, task, time, id: Date.now() });
-  save("week_slots", items);
-  renderWeek();
-}
-
 function deleteWeekSlot(id) {
-  const items = load("week_slots").filter(item => item.id !== id);
+  const items = load("week_slots").filter(
+    item => String(item.id) !== String(id)
+  );
+
   save("week_slots", items);
   renderWeek();
 }
@@ -1097,13 +1310,14 @@ function deleteTransaction(index) {
 function setMonthlyBudget() {
   const current = load("monthlyBudget", 0);
   const amount = prompt(
-    "Enter your monthly budget amount:",
+    "Enter your monthly budget amount in pounds:",
     current || ""
   );
 
   if (amount === null) return;
 
   const number = Number(amount);
+
   if (!Number.isFinite(number) || number < 0) {
     return alert("Please enter a valid budget amount.");
   }
@@ -1126,18 +1340,17 @@ function renderBudget() {
   const balance = income - expenses;
   const budget = Number(load("monthlyBudget", 0));
   const remaining = budget - expenses;
+
   const percentage = budget > 0
-    ? Math.min(100, expenses / budget * 100)
+    ? Math.min(100, Math.max(0, expenses / budget * 100))
     : 0;
 
   if ($("totalBalance")) {
-    $("totalBalance").textContent =
-      "£" + balance.toFixed(2);
+    $("totalBalance").textContent = "£" + balance.toFixed(2);
   }
 
   if ($("budgetPct")) {
-    $("budgetPct").textContent =
-      Math.round(percentage) + "%";
+    $("budgetPct").textContent = Math.round(percentage) + "%";
   }
 
   if ($("budgetLeft")) {
@@ -1147,12 +1360,14 @@ function renderBudget() {
   }
 
   const donut = $("budgetDonut");
+
   if (donut) {
     donut.style.background =
       `conic-gradient(#e99ab8 ${percentage}%, #f5e3eb ${percentage}% 100%)`;
   }
 
   const list = $("txList");
+
   if (list) {
     list.innerHTML = transactions.map((item, index) => `
       <div class="planner-card">
@@ -1208,7 +1423,8 @@ function importBankCSV(event) {
         .filter(line => line.trim());
 
       if (lines.length < 2) {
-        return alert("The CSV file appears to be empty.");
+        alert("The CSV file appears to be empty.");
+        return;
       }
 
       const headers = parseCSVLine(lines[0])
@@ -1226,8 +1442,17 @@ function importBankCSV(event) {
         /date|time/.test(header)
       );
 
-      if (amountIndex < 0) {
-        return alert("I couldn't find an amount column in this CSV.");
+      const debitIndex = headers.findIndex(header =>
+        /^debit$|debit amount/.test(header)
+      );
+
+      const creditIndex = headers.findIndex(header =>
+        /^credit$|credit amount/.test(header)
+      );
+
+      if (amountIndex < 0 && debitIndex < 0 && creditIndex < 0) {
+        alert("I couldn't find an amount, debit or credit column in this CSV.");
+        return;
       }
 
       const transactions = load("transactions");
@@ -1235,12 +1460,34 @@ function importBankCSV(event) {
 
       lines.slice(1).forEach(line => {
         const columns = parseCSVLine(line);
-        const rawAmount = (columns[amountIndex] || "")
-          .replace(/[£$,]/g, "")
-          .trim();
 
-        const amount = Number(rawAmount);
-        if (!Number.isFinite(amount) || amount === 0) return;
+        let amount;
+        let type;
+
+        if (debitIndex >= 0 || creditIndex >= 0) {
+          const debit = Number((columns[debitIndex] || "").replace(/[£$,]/g, ""));
+          const credit = Number((columns[creditIndex] || "").replace(/[£$,]/g, ""));
+
+          if (Number.isFinite(credit) && credit > 0) {
+            amount = credit;
+            type = "income";
+          } else if (Number.isFinite(debit) && debit > 0) {
+            amount = debit;
+            type = "expense";
+          } else {
+            return;
+          }
+        } else {
+          const rawAmount = (columns[amountIndex] || "")
+            .replace(/[£$,]/g, "")
+            .trim();
+
+          const parsedAmount = Number(rawAmount);
+          if (!Number.isFinite(parsedAmount) || parsedAmount === 0) return;
+
+          amount = Math.abs(parsedAmount);
+          type = parsedAmount > 0 ? "income" : "expense";
+        }
 
         const label = descriptionIndex >= 0
           ? columns[descriptionIndex] || "Imported transaction"
@@ -1250,20 +1497,17 @@ function importBankCSV(event) {
           ? columns[dateIndex]
           : todayKey();
 
-        transactions.push({
-          label,
-          amount: Math.abs(amount),
-          type: amount > 0 ? "income" : "expense",
-          date
-        });
-
+        transactions.push({ label, amount, type, date });
         imported++;
       });
 
       save("transactions", transactions);
       renderBudget();
 
-      alert(imported + " transactions imported. Please check them for accuracy.");
+      alert(
+        imported +
+        " transactions imported. Please check the amounts and income/expense categories."
+      );
     } catch {
       alert("Sorry, that CSV file could not be read.");
     }
@@ -1275,39 +1519,71 @@ function importBankCSV(event) {
 }
 
 /* --------------------------------------------------
+   SYNC — PLANNER NAME
+-------------------------------------------------- */
+
+function updatePlannerName(value) {
+  const name = String(value || "");
+  save("plannerName", name);
+
+  if ($("bannerNameInput") && $("bannerNameInput").value !== name) {
+    $("bannerNameInput").value = name;
+  }
+
+  if ($("customAppName") && $("customAppName").value !== name) {
+    $("customAppName").value = name;
+  }
+
+  document.title = name.trim()
+    ? name.trim() + " 🌸"
+    : "Productive 🌸";
+}
+
+function loadPlannerName() {
+  const name = load("plannerName", "");
+
+  if ($("bannerNameInput")) $("bannerNameInput").value = name;
+  if ($("customAppName")) $("customAppName").value = name;
+
+  document.title = name.trim()
+    ? name.trim() + " 🌸"
+    : "Productive 🌸";
+}
+
+/* --------------------------------------------------
    SYNC — WALLPAPER
 -------------------------------------------------- */
 
-function uploadGalleryBackdrop() {
-  const picker = document.createElement("input");
-  picker.type = "file";
-  picker.accept = "image/*";
+function uploadGalleryBackdrop(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
 
-  picker.onchange = () => {
-    const file = picker.files?.[0];
-    if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    alert("Please choose an image file.");
+    event.target.value = "";
+    return;
+  }
 
-    if (file.size > 2 * 1024 * 1024) {
-      return alert("Please choose an image smaller than 2 MB.");
+  if (file.size > 2 * 1024 * 1024) {
+    alert("Please choose an image smaller than 2 MB.");
+    event.target.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      save("wallpaper", reader.result);
+      applyWallpaper();
+    } catch {
+      alert("This image is too large to save in browser storage.");
     }
 
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const image = reader.result;
-
-      try {
-        save("wallpaper", image);
-        applyWallpaper();
-      } catch {
-        alert("This image is too large to save in browser storage.");
-      }
-    };
-
-    reader.readAsDataURL(file);
+    event.target.value = "";
   };
 
-  picker.click();
+  reader.readAsDataURL(file);
 }
 
 function applyWallpaper() {
@@ -1318,8 +1594,10 @@ function applyWallpaper() {
     target.style.backgroundImage = image
       ? `url("${image}")`
       : "";
+
     target.style.backgroundSize = "cover";
     target.style.backgroundPosition = "center";
+    target.style.backgroundRepeat = "no-repeat";
   }
 }
 
@@ -1335,8 +1613,14 @@ function resetBackdrop() {
 -------------------------------------------------- */
 
 function setTheme(theme) {
+  if (!["pink", "matcha", "lavender"].includes(theme)) return;
+
   document.documentElement.dataset.theme = theme;
   save("theme", theme);
+}
+
+function loadTheme() {
+  setTheme(load("theme", "pink"));
 }
 
 /* --------------------------------------------------
@@ -1344,13 +1628,12 @@ function setTheme(theme) {
 -------------------------------------------------- */
 
 function addCustomAppLink() {
-  const name = promptEntry("What is the app or website called?");
-  if (!name) return;
+  const name = $("customAppTitle")?.value.trim();
+  let url = $("customAppUrl")?.value.trim();
 
-  let url = prompt("Paste its website address:");
-  if (!url) return;
-
-  url = url.trim();
+  if (!name || !url) {
+    return alert("Please enter an app name and website address.");
+  }
 
   if (!/^https?:\/\//i.test(url)) {
     url = "https://" + url;
@@ -1366,6 +1649,10 @@ function addCustomAppLink() {
     const links = load("customLinks");
     links.push({ name, url: parsed.href });
     save("customLinks", links);
+
+    if ($("customAppTitle")) $("customAppTitle").value = "";
+    if ($("customAppUrl")) $("customAppUrl").value = "";
+
     renderCustomLinks();
   } catch {
     alert("That website address doesn't look valid.");
@@ -1373,7 +1660,7 @@ function addCustomAppLink() {
 }
 
 function renderCustomLinks() {
-  const el = $("customLinksList") || $("appLinksList");
+  const el = $("activeAppActions");
   if (!el) return;
 
   const links = load("customLinks");
@@ -1402,10 +1689,15 @@ function removeCustomLink(index) {
 -------------------------------------------------- */
 
 function createCustomSection() {
-  const title = promptEntry("What would you like to call your new section?");
-  if (!title) return;
+  const input = $("newSecTitle");
+  const title = input?.value.trim();
+
+  if (!title) {
+    return alert("Please enter a card title.");
+  }
 
   const sections = load("customSections");
+
   sections.push({
     title,
     text: "",
@@ -1413,11 +1705,13 @@ function createCustomSection() {
   });
 
   save("customSections", sections);
+
+  input.value = "";
   renderCustomSections();
 }
 
 function renderCustomSections() {
-  const el = $("customSectionsList");
+  const el = $("customUserSections");
   if (!el) return;
 
   const sections = load("customSections");
@@ -1425,7 +1719,7 @@ function renderCustomSections() {
   el.innerHTML = sections.map((section, index) => `
     <div class="planner-card">
       <strong>${escapeHTML(section.title)}</strong>
-      <p>${escapeHTML(section.text || "Your notes go here.")}</p>
+      <p>${escapeHTML(section.text || "Add your own notes here.")}</p>
       <button type="button"
         onclick="editCustomSection(${index})">Edit</button>
       <button type="button"
@@ -1439,7 +1733,7 @@ function editCustomSection(index) {
   if (!sections[index]) return;
 
   const text = prompt(
-    "Add notes to " + sections[index].title + ":",
+    "Write your notes:",
     sections[index].text || ""
   );
 
@@ -1486,7 +1780,7 @@ function downloadBackup() {
 }
 
 function importBackup(event) {
-  const file = event.target.files?.[0];
+  const file = event?.target?.files?.[0];
   if (!file) return;
 
   const reader = new FileReader();
@@ -1498,7 +1792,10 @@ function importBackup(event) {
       Object.entries(data).forEach(([key, value]) => {
         if (!key.startsWith("productive_")) return;
 
-        // Validate that each saved value is valid JSON.
+        if (typeof value !== "string") {
+          throw new Error("Invalid backup entry.");
+        }
+
         JSON.parse(value);
         localStorage.setItem(key, value);
       });
@@ -1508,6 +1805,8 @@ function importBackup(event) {
     } catch {
       alert("That backup file could not be read.");
     }
+
+    if (event?.target) event.target.value = "";
   };
 
   reader.readAsText(file);
@@ -1524,7 +1823,7 @@ function closeModal() {
 }
 
 /* --------------------------------------------------
-   RENDER WELLNESS, WEEK, BUDGET AND SYNC
+   RENDER EVERYTHING
 -------------------------------------------------- */
 
 function renderEverything() {
@@ -1544,7 +1843,14 @@ function renderEverything() {
 
 document.addEventListener("DOMContentLoaded", () => {
   renderEverything();
+  loadTheme();
+  loadPlannerName();
 
-  const theme = load("theme", "pink");
-  document.documentElement.dataset.theme = theme;
+  $("bannerNameInput")?.addEventListener("input", event => {
+    updatePlannerName(event.target.value);
+  });
+
+  $("customAppName")?.addEventListener("input", event => {
+    updatePlannerName(event.target.value);
+  });
 });
