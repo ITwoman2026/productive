@@ -1,16 +1,18 @@
 
-/* Productive 🌸 — Updated Complete Planner JavaScript */
+/* Productive 🌸 — Complete Updated Planner JavaScript */
 "use strict";
 
 /* --------------------------------------------------
    STORAGE AND HELPERS
+   All planner data stays in this browser on this device.
 -------------------------------------------------- */
 
 const $ = id => document.getElementById(id);
 
 const load = (key, fallback = []) => {
   try {
-    return JSON.parse(localStorage.getItem("productive_" + key)) ?? fallback;
+    const value = localStorage.getItem("productive_" + key);
+    return value === null ? fallback : JSON.parse(value);
   } catch {
     return fallback;
   }
@@ -22,6 +24,7 @@ const save = (key, value) => {
     return true;
   } catch (error) {
     console.error("Could not save planner data:", error);
+    alert("Your browser could not save this item. You may need to export a backup or use a smaller image.");
     return false;
   }
 };
@@ -36,10 +39,11 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 
 function todayKey() {
   const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
 }
 
 function addItem(list, key, value) {
@@ -75,7 +79,7 @@ function removeItem(key, index) {
     state[key] = list;
   }
 
-  renderAll();
+  renderEverything();
 }
 
 /* --------------------------------------------------
@@ -102,25 +106,39 @@ const state = {
 -------------------------------------------------- */
 
 function switchTab(name, button) {
-  document.querySelectorAll(".tab").forEach(tab =>
-    tab.classList.remove("active")
-  );
+  const tabs = [
+    "daily",
+    "deen",
+    "wellness",
+    "week",
+    "budget",
+    "sync"
+  ];
 
-  const target = $("tab-" + name);
-  if (target) target.classList.add("active");
+  if (!tabs.includes(name)) return;
 
-  document.querySelectorAll(".nav-btn").forEach(btn =>
-    btn.classList.remove("active")
-  );
+  tabs.forEach(tab => {
+    const section = $("tab-" + tab);
+    if (section) {
+      section.classList.toggle("active", tab === name);
+    }
+  });
+
+  document.querySelectorAll(".bottom-nav button").forEach(btn => {
+    btn.classList.remove("active");
+  });
 
   if (button) {
     button.classList.add("active");
   } else {
-    const matchingButton = document.querySelector(
-      `.nav-btn[onclick*="'${name}'"]`
+    const selectedButton = document.querySelector(
+      `.bottom-nav button[onclick*="'${name}'"]`
     );
-    if (matchingButton) matchingButton.classList.add("active");
+
+    if (selectedButton) selectedButton.classList.add("active");
   }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* --------------------------------------------------
@@ -150,13 +168,20 @@ function toggleGoal(index) {
 function addTimetableBlock() {
   const start = $("ttStart")?.value || "";
   const end = $("ttEnd")?.value || "";
-  const task = $("ttTask")?.value.trim();
+  let task = $("ttTask")?.value.trim();
 
-  if (!task) return alert("Please enter a task.");
+  if (!task) {
+    task = promptEntry("What task would you like to add to your timetable?");
+  }
+
+  if (!task) return;
 
   addItem(state.timetable, "timetable", { start, end, task });
 
   if ($("ttTask")) $("ttTask").value = "";
+  if ($("ttStart")) $("ttStart").value = "";
+  if ($("ttEnd")) $("ttEnd").value = "";
+
   renderAll();
 }
 
@@ -296,6 +321,7 @@ function togglePomo() {
     if (state.pomoSeconds <= 0) {
       clearInterval(state.pomoInterval);
       state.pomoRunning = false;
+      state.pomoSeconds = 0;
 
       if ($("pomoStartBtn")) {
         $("pomoStartBtn").textContent = "Start";
@@ -325,6 +351,10 @@ function setPomoMode(minutes, label) {
 function resetPomo() {
   const isBreak = $("pomoModeLabel")?.textContent.includes("Break");
   setPomoMode(isBreak ? 5 : 25, isBreak ? "5m Break" : "25m Focus");
+}
+
+function startPomodoro() {
+  togglePomo();
 }
 
 /* --------------------------------------------------
@@ -375,10 +405,10 @@ function shareTodaysWins() {
 -------------------------------------------------- */
 
 function renderAll() {
-  renderList("starGoalsList", state.goals, "goals", (goal, index) => `
+  renderList("starGoalsList", state.goals, "goals", goal => `
     <label>
       <input type="checkbox" ${goal.done ? "checked" : ""}
-        onchange="toggleGoal(${index})">
+        onchange="toggleGoal(${state.goals.indexOf(goal)})">
       ${escapeHTML(goal.text)}
     </label>
   `);
@@ -488,7 +518,7 @@ function renderSalah() {
     <label>
       <input type="checkbox"
         ${checked[name] ? "checked" : ""}
-        onchange="setSalah('${escapeHTML(name)}', this.checked)">
+        onchange="setSalah(${JSON.stringify(name)}, this.checked)">
       ${escapeHTML(name)}
       <button type="button"
         onclick="removePrayerSlot(${index})">✕</button>
@@ -555,6 +585,10 @@ function logMoneySadaqah() {
   if ($("sadAmount")) $("sadAmount").value = "";
 }
 
+function addSadaqah() {
+  logMoneySadaqah();
+}
+
 /* --------------------------------------------------
    TAHAJJUD
 -------------------------------------------------- */
@@ -599,6 +633,10 @@ function tapDhikr() {
   if ($("dhikrCount")) {
     $("dhikrCount").textContent = count;
   }
+}
+
+function incrementDhikr() {
+  tapDhikr();
 }
 
 function resetDhikr() {
@@ -651,6 +689,10 @@ function logFast() {
   addDeenEntry("fasts", category + (note ? " — " + note : ""));
 
   if ($("fastLabel")) $("fastLabel").value = "";
+}
+
+function addFast() {
+  logFast();
 }
 
 function renderFasts() {
@@ -812,8 +854,10 @@ async function enableLiveCompass() {
       }
     }
 
-    window.addEventListener("deviceorientation", handleCompassOrientation);
-    compassEnabled = true;
+    if (!compassEnabled) {
+      window.addEventListener("deviceorientation", handleCompassOrientation);
+      compassEnabled = true;
+    }
 
     alert("Live compass enabled. Hold your phone flat for the best result.");
   } catch {
@@ -921,6 +965,10 @@ function saveCheckinLog() {
   renderWellness();
 }
 
+function saveCheckin() {
+  saveCheckinLog();
+}
+
 function updateCheckinNote(value) {
   save("checkinNote", value);
 }
@@ -949,17 +997,26 @@ function addSkin() {
   renderWellness();
 }
 
+function addSkinStep() {
+  addSkin();
+}
+
 /* --------------------------------------------------
    WELLNESS — HABITS
 -------------------------------------------------- */
 
 function addHabit() {
-  const text = promptEntry("What habit would you like to track?");
+  const input = $("habitInput");
+  const text = input?.value.trim() ||
+    promptEntry("What habit would you like to track?");
+
   if (!text) return;
 
   const items = load("wellness_habits");
   items.push({ text, done: false });
   save("wellness_habits", items);
+
+  if (input) input.value = "";
   renderWellness();
 }
 
@@ -1017,7 +1074,10 @@ function updatePeriod() {
 
   const cycleDay = (daysSince % cycleLength) + 1;
   const nextDate = new Date(startDate);
-  nextDate.setDate(startDate.getDate() + (Math.floor(daysSince / cycleLength) + 1) * cycleLength);
+  nextDate.setDate(
+    startDate.getDate() +
+    (Math.floor(daysSince / cycleLength) + 1) * cycleLength
+  );
 
   const nextPeriod = nextDate.toLocaleDateString(undefined, {
     day: "numeric",
@@ -1049,6 +1109,10 @@ function updateHealth() {
   alert("Your health notes have been saved on this device.");
 }
 
+function saveHealth() {
+  updateHealth();
+}
+
 /* --------------------------------------------------
    RENDER WELLNESS
 -------------------------------------------------- */
@@ -1070,7 +1134,7 @@ function renderWellness() {
   }
 
   const checkins = load("wellness_checkins");
-  const checkinList = $("checkinHistory");
+  const checkinList = $("checkinHistory") || $("checkinList");
 
   if (checkinList) {
     checkinList.innerHTML = checkins.map((item, index) => `
@@ -1272,7 +1336,9 @@ function closeTxModal() {
 }
 
 function saveTx() {
-  const label = $("txLabel")?.value.trim();
+  const label = $("txLabel")?.value.trim() ||
+    $("txName")?.value.trim();
+
   const amount = Number($("txAmount")?.value);
 
   if (!label) return alert("Please enter a description.");
@@ -1281,7 +1347,10 @@ function saveTx() {
     return alert("Please enter an amount greater than zero.");
   }
 
-  const type = window.transactionType || "expense";
+  const type = window.transactionType ||
+    $("txType")?.value ||
+    "expense";
+
   const transactions = load("transactions");
 
   transactions.push({
@@ -1294,10 +1363,17 @@ function saveTx() {
   save("transactions", transactions);
 
   if ($("txLabel")) $("txLabel").value = "";
+  if ($("txName")) $("txName").value = "";
   if ($("txAmount")) $("txAmount").value = "";
 
   closeTxModal();
   renderBudget();
+}
+
+function addTransaction() {
+  const selectedType = $("txType")?.value;
+  if (selectedType) window.transactionType = selectedType;
+  saveTx();
 }
 
 function deleteTransaction(index) {
@@ -1539,6 +1615,14 @@ function updatePlannerName(value) {
     : "Productive 🌸";
 }
 
+function saveBannerName() {
+  updatePlannerName(
+    $("bannerNameInput")?.value ||
+    $("customAppName")?.value ||
+    ""
+  );
+}
+
 function loadPlannerName() {
   const name = load("plannerName", "");
 
@@ -1573,13 +1657,9 @@ function uploadGalleryBackdrop(event) {
   const reader = new FileReader();
 
   reader.onload = () => {
-    try {
-      save("wallpaper", reader.result);
-      applyWallpaper();
-    } catch {
-      alert("This image is too large to save in browser storage.");
-    }
+    const saved = save("wallpaper", reader.result);
 
+    if (saved) applyWallpaper();
     event.target.value = "";
   };
 
@@ -1616,6 +1696,11 @@ function setTheme(theme) {
   if (!["pink", "matcha", "lavender"].includes(theme)) return;
 
   document.documentElement.dataset.theme = theme;
+
+  if (document.body) {
+    document.body.dataset.theme = theme;
+  }
+
   save("theme", theme);
 }
 
@@ -1711,7 +1796,7 @@ function createCustomSection() {
 }
 
 function renderCustomSections() {
-  const el = $("customUserSections");
+  const el = $("customUserSections") || $("customSections");
   if (!el) return;
 
   const sections = load("customSections");
@@ -1774,7 +1859,9 @@ function downloadBackup() {
 
   link.href = url;
   link.download = "productive-backup.json";
+  document.body.appendChild(link);
   link.click();
+  link.remove();
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -1789,21 +1876,37 @@ function importBackup(event) {
     try {
       const data = JSON.parse(reader.result);
 
-      Object.entries(data).forEach(([key, value]) => {
-        if (!key.startsWith("productive_")) return;
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Invalid backup file.");
+      }
+
+      const entries = Object.entries(data);
+
+      if (!entries.length) {
+        throw new Error("The backup is empty.");
+      }
+
+      // Validate the complete backup before changing any saved data.
+      entries.forEach(([key, value]) => {
+        if (!key.startsWith("productive_")) {
+          throw new Error("Unexpected backup entry.");
+        }
 
         if (typeof value !== "string") {
           throw new Error("Invalid backup entry.");
         }
 
         JSON.parse(value);
+      });
+
+      entries.forEach(([key, value]) => {
         localStorage.setItem(key, value);
       });
 
       alert("Backup restored. Your planner will reload.");
       location.reload();
     } catch {
-      alert("That backup file could not be read.");
+      alert("That backup file could not be read. Your existing planner data has not been intentionally cleared.");
     }
 
     if (event?.target) event.target.value = "";
@@ -1823,6 +1926,55 @@ function closeModal() {
 }
 
 /* --------------------------------------------------
+   OPTIONAL YEARLY GOALS
+-------------------------------------------------- */
+
+function renderYearlyGoals() {
+  const el = $("yearlyGoalsList");
+  if (!el) return;
+
+  const goals = load("yearlyGoals");
+
+  el.innerHTML = goals.map((goal, index) => `
+    <div class="planner-card">
+      <label>
+        <input type="checkbox" ${goal.done ? "checked" : ""}
+          onchange="toggleYearlyGoal(${index}, this.checked)">
+        ${escapeHTML(goal.text)}
+      </label>
+      <button type="button"
+        onclick="removeYearlyGoal(${index})">✕</button>
+    </div>
+  `).join("");
+}
+
+function addYearlyGoal() {
+  const text = promptEntry("What is one of your yearly goals?");
+  if (!text) return;
+
+  const goals = load("yearlyGoals");
+  goals.push({ text, done: false });
+  save("yearlyGoals", goals);
+  renderYearlyGoals();
+}
+
+function toggleYearlyGoal(index, done) {
+  const goals = load("yearlyGoals");
+  if (!goals[index]) return;
+
+  goals[index].done = done;
+  save("yearlyGoals", goals);
+  renderYearlyGoals();
+}
+
+function removeYearlyGoal(index) {
+  const goals = load("yearlyGoals");
+  goals.splice(index, 1);
+  save("yearlyGoals", goals);
+  renderYearlyGoals();
+}
+
+/* --------------------------------------------------
    RENDER EVERYTHING
 -------------------------------------------------- */
 
@@ -1834,6 +1986,7 @@ function renderEverything() {
   renderBudget();
   renderCustomLinks();
   renderCustomSections();
+  renderYearlyGoals();
   applyWallpaper();
 }
 
@@ -1853,89 +2006,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("customAppName")?.addEventListener("input", event => {
     updatePlannerName(event.target.value);
   });
-});
-function switchTab(name, button) {
-    const sections = [
-        "daily",
-        "deen",
-        "wellness",
-        "week",
-        "budget",
-        "sync"
-    ];
 
-    sections.forEach(tab => {
-        const section = document.getElementById("tab-" + tab);
-        if (section) {
-            section.classList.toggle("active", tab === name);
-        }
-    });
-
-    document.querySelectorAll(".bottom-nav button").forEach(btn => {
-        btn.classList.remove("active");
-    });
-
-    if (button) {
-        button.classList.add("active");
-    } else {
-        const matchingButton = document.querySelector(
-            `.bottom-nav button[onclick*="${name}"]`
-        );
-        if (matchingButton) matchingButton.classList.add("active");
-    }
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    switchTab("daily");
-function switchTab(name, button) {
-    const tabs = [
-        "daily",
-        "deen",
-        "wellness",
-        "week",
-        "budget",
-        "sync"
-    ];
-
-    tabs.forEach(tab => {
-        const section = document.getElementById("tab-" + tab);
-
-        if (section) {
-            section.classList.remove("active");
-        }
-    });
-
-    const selected = document.getElementById("tab-" + name);
-
-    if (selected) {
-        selected.classList.add("active");
-    }
-
-    document.querySelectorAll(".bottom-nav button").forEach(btn => {
-        btn.classList.remove("active");
-    });
-
-    if (button) {
-        button.classList.add("active");
-    } else {
-        const selectedButton = document.querySelector(
-            `.bottom-nav button[onclick*="${name}"]`
-        );
-
-        if (selectedButton) {
-            selectedButton.classList.add("active");
-        }
-    }
-
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-    switchTab("daily");
-});
+  // Open the Daily tab when the planner first loads.
+  switchTab("daily");
 });
