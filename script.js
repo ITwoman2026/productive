@@ -1,41 +1,43 @@
 
-/* Productive 🌸 — Complete Updated Planner JavaScript */
+/* =========================================================
+   Productive 🌸 — Complete Planner JavaScript
+   Local-only storage | Coquette pink aesthetic
+   ========================================================= */
+
 "use strict";
 
-/* --------------------------------------------------
-   STORAGE AND HELPERS
-   All planner data stays in this browser on this device.
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   1. HELPERS & STORAGE
+--------------------------------------------------------- */
 
 const $ = id => document.getElementById(id);
 
-const load = (key, fallback = []) => {
+const STORAGE_PREFIX = "productive_";
+
+function load(key, fallback = []) {
   try {
-    const value = localStorage.getItem("productive_" + key);
+    const value = localStorage.getItem(STORAGE_PREFIX + key);
     return value === null ? fallback : JSON.parse(value);
-  } catch {
+  } catch (error) {
+    console.warn("Could not load:", key, error);
     return fallback;
   }
-};
+}
 
-const save = (key, value) => {
+function save(key, value) {
   try {
-    localStorage.setItem("productive_" + key, JSON.stringify(value));
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
     return true;
   } catch (error) {
-    console.error("Could not save planner data:", error);
-    alert("Your browser could not save this item. You may need to export a backup or use a smaller image.");
+    console.warn("Could not save:", key, error);
+    showToast("Couldn't save. Please check your browser storage.");
     return false;
   }
-};
+}
 
-const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;"
-})[char]);
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
 
 function todayKey() {
   const date = new Date();
@@ -46,1967 +48,2499 @@ function todayKey() {
   ].join("-");
 }
 
-function addItem(list, key, value) {
-  list.push(value);
-  save(key, list);
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
 }
 
-function promptEntry(question) {
-  const answer = prompt(question);
-  return answer && answer.trim() ? answer.trim() : "";
+function formatDate(dateString) {
+  if (!dateString) return "";
+  const date = new Date(dateString + "T12:00:00");
+  if (Number.isNaN(date.getTime())) return dateString;
+  return date.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
 }
 
-function renderList(id, items, key, formatter) {
-  const el = $(id);
-  if (!el) return;
+function todayLabel() {
+  return new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long"
+  });
+}
 
-  el.innerHTML = items.map((item, index) => `
-    <div class="planner-card">
-      ${formatter(item, index)}
-      <button type="button"
-        onclick="removeItem('${key}', ${index})"
-        aria-label="Delete item">✕</button>
+function getArray(key) {
+  const value = load(key, []);
+  return Array.isArray(value) ? value : [];
+}
+
+function getNumber(key, fallback = 0) {
+  const value = Number(load(key, fallback));
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function showToast(message) {
+  let toast = $("productiveToast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "productiveToast";
+    toast.setAttribute("role", "status");
+    toast.style.cssText = `
+      position:fixed;
+      left:50%;
+      bottom:95px;
+      transform:translateX(-50%) translateY(10px);
+      z-index:99999;
+      max-width:90%;
+      padding:12px 20px;
+      border-radius:24px;
+      background:#8d526b;
+      color:white;
+      font:500 14px sans-serif;
+      text-align:center;
+      box-shadow:0 5px 20px #8d526b33;
+      opacity:0;
+      transition:all .25s ease;
+      pointer-events:none;
+    `;
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = message;
+  toast.style.opacity = "1";
+  toast.style.transform = "translateX(-50%) translateY(0)";
+
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(-50%) translateY(10px)";
+  }, 2600);
+}
+
+function emptyMessage(message) {
+  return `<p class="empty-message" style="text-align:center;padding:16px;color:#a47b8c;">${escapeHTML(message)}</p>`;
+}
+
+function renderList(containerId, items, removeFunction, emptyText = "Nothing here yet 🌸") {
+  const container = $(containerId);
+  if (!container) return;
+
+  if (!items.length) {
+    container.innerHTML = emptyMessage(emptyText);
+    return;
+  }
+
+  container.innerHTML = items.map((item, index) => {
+    const text = typeof item === "string" ? item : item.text || item.name || "";
+    const done = typeof item === "object" && item.done;
+
+    return `
+      <div class="planner-list-item ${done ? "completed" : ""}">
+        <span>${escapeHTML(text)}</span>
+        <button type="button" aria-label="Delete item"
+          onclick="${removeFunction}(${index})">×</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function addTextItem(key, inputId, containerId, emptyText) {
+  const input = $(inputId);
+  if (!input || !input.value.trim()) {
+    showToast("Write something first, lovely 🌷");
+    return;
+  }
+
+  const items = getArray(key);
+  items.push({
+    id: uid(),
+    text: input.value.trim(),
+    date: todayKey(),
+    done: false
+  });
+
+  save(key, items);
+  input.value = "";
+  renderTextItems(key, containerId, emptyText);
+  renderHome();
+  showToast("Added to your planner ♡");
+}
+
+function renderTextItems(key, containerId, emptyText) {
+  const items = getArray(key);
+  const container = $(containerId);
+  if (!container) return;
+
+  if (!items.length) {
+    container.innerHTML = emptyMessage(emptyText || "Nothing here yet 🌸");
+    return;
+  }
+
+  container.innerHTML = items.map((item, index) => `
+    <div class="planner-list-item ${item.done ? "completed" : ""}">
+      <label style="display:flex;align-items:center;gap:10px;flex:1;">
+        <input type="checkbox" ${item.done ? "checked" : ""}
+          onchange="toggleTextItem('${key}',${index})">
+        <span>${escapeHTML(item.text || item.name || "")}</span>
+      </label>
+      <button type="button" onclick="deleteTextItem('${key}',${index})"
+        aria-label="Delete">×</button>
     </div>
   `).join("");
 }
 
-function removeItem(key, index) {
-  const list = load(key);
-  list.splice(index, 1);
-  save(key, list);
-
-  if (Object.prototype.hasOwnProperty.call(state, key)) {
-    state[key] = list;
-  }
-
+function toggleTextItem(key, index) {
+  const items = getArray(key);
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  save(key, items);
   renderEverything();
 }
 
-/* --------------------------------------------------
-   MAIN APP STATE
--------------------------------------------------- */
+function deleteTextItem(key, index) {
+  const items = getArray(key);
+  items.splice(index, 1);
+  save(key, items);
+  renderEverything();
+  showToast("Removed ♡");
+}
 
-const state = {
-  goals: load("goals"),
-  timetable: load("timetable"),
-  meals: load("meals"),
-  gratitude: load("gratitude"),
-  reminders: load("reminders"),
-  mood: load("mood", {}),
-  water: load("water", 0),
-  waterGoal: load("waterGoal", 5),
-  mindset: load("mindset", ""),
-  pomoSeconds: 25 * 60,
-  pomoRunning: false,
-  pomoInterval: null
-};
-
-/* --------------------------------------------------
-   NAVIGATION
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   2. NAVIGATION
+--------------------------------------------------------- */
 
 function switchTab(name, button) {
   const tabs = [
-    "daily",
-    "deen",
-    "wellness",
-    "week",
-    "budget",
-    "sync"
+    "home", "calendar", "daily", "goals", "study",
+    "deen", "wellness", "week", "budget", "journal",
+    "lifestyle", "sync"
   ];
-
-  if (!tabs.includes(name)) return;
 
   tabs.forEach(tab => {
     const section = $("tab-" + tab);
-    if (section) {
-      section.classList.toggle("active", tab === name);
-    }
+    if (section) section.classList.toggle("active", tab === name);
   });
 
-  document.querySelectorAll(".bottom-nav button").forEach(btn => {
-    btn.classList.remove("active");
+  document.querySelectorAll(".bottom-nav button").forEach(navButton => {
+    const onclick = navButton.getAttribute("onclick") || "";
+    const isActive = onclick.includes("'" + name + "'");
+    navButton.classList.toggle("active", isActive);
+    navButton.setAttribute("aria-current", isActive ? "page" : "false");
   });
 
-  if (button) {
-    button.classList.add("active");
-  } else {
-    const selectedButton = document.querySelector(
-      `.bottom-nav button[onclick*="'${name}'"]`
-    );
+  if (button) button.classList.add("active");
 
-    if (selectedButton) selectedButton.classList.add("active");
-  }
+  save("lastTab", name);
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (name === "home") renderHome();
+  if (name === "calendar") renderCalendar();
+  if (name === "goals") renderGoalsCentre();
+  if (name === "study") renderStudy();
+  if (name === "journal") renderJournal();
+  if (name === "lifestyle") renderLifestyle();
+  if (name === "deen") renderDeen();
+  if (name === "wellness") renderWellness();
+  if (name === "week") renderWeek();
+  if (name === "budget") renderBudget();
 }
 
-/* --------------------------------------------------
-   DAILY GOALS
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   3. DAILY PLANNER
+--------------------------------------------------------- */
 
-function addStarGoal() {
-  const text = promptEntry("What is your goal?");
-  if (!text) return;
-
-  addItem(state.goals, "goals", { text, done: false });
-  renderAll();
-}
-
-function toggleGoal(index) {
-  if (!state.goals[index]) return;
-
-  state.goals[index].done = !state.goals[index].done;
-  save("goals", state.goals);
-  renderAll();
-}
-
-/* --------------------------------------------------
-   TIMETABLE
--------------------------------------------------- */
-
-function addTimetableBlock() {
-  const start = $("ttStart")?.value || "";
-  const end = $("ttEnd")?.value || "";
-  let task = $("ttTask")?.value.trim();
-
-  if (!task) {
-    task = promptEntry("What task would you like to add to your timetable?");
-  }
-
-  if (!task) return;
-
-  addItem(state.timetable, "timetable", { start, end, task });
-
-  if ($("ttTask")) $("ttTask").value = "";
-  if ($("ttStart")) $("ttStart").value = "";
-  if ($("ttEnd")) $("ttEnd").value = "";
-
-  renderAll();
-}
-
-/* --------------------------------------------------
-   MEALS
--------------------------------------------------- */
-
-function addMealSlot() {
-  const meal = promptEntry("Meal or snack:");
-  if (!meal) return;
-
-  addItem(state.meals, "meals", meal);
-  renderAll();
-}
-
-/* --------------------------------------------------
-   WATER TRACKER
--------------------------------------------------- */
-
-function renderWater() {
-  const drops = $("waterDrops");
-  if (!drops) return;
-
-  drops.innerHTML = Array.from(
-    { length: state.waterGoal },
-    (_, index) => `
-      <button type="button" class="btn-soft"
-        aria-label="Water glass ${index + 1}"
-        onclick="setWater(${index + 1})">
-        ${index < state.water ? "💧" : "○"}
-      </button>
-    `
-  ).join("");
-
-  if ($("waterCount")) {
-    $("waterCount").textContent =
-      `${state.water}/${state.waterGoal}`;
-  }
-}
-
-function setWater(amount) {
-  state.water = Math.min(amount, state.waterGoal);
-  save("water", state.water);
-  renderWater();
-}
-
-function changeWaterGoal(change) {
-  state.waterGoal = Math.max(
-    1,
-    Math.min(20, state.waterGoal + change)
-  );
-
-  state.water = Math.min(state.water, state.waterGoal);
-
-  save("waterGoal", state.waterGoal);
-  save("water", state.water);
-  renderWater();
-}
-
-/* --------------------------------------------------
-   MINDSET AND GRATITUDE
--------------------------------------------------- */
-
-function updateTextField(key, value) {
-  state[key] = value;
-  save(key, value);
-}
-
-function addGratitudeSlot() {
-  const text = promptEntry("What are you grateful for?");
-  if (!text) return;
-
-  addItem(state.gratitude, "gratitude", text);
-  renderAll();
-}
-
-/* --------------------------------------------------
-   MOOD
--------------------------------------------------- */
-
-function renderMood() {
-  const el = $("moodRow");
-  if (!el) return;
-
-  const moods = ["😊", "😌", "🥰", "😐", "😔", "😣"];
-
-  el.innerHTML = moods.map(mood => `
-    <button type="button" class="btn-soft"
-      aria-label="Choose mood ${mood}"
-      onclick="setMood('${mood}')">${mood}</button>
-  `).join("") + `
-    <p>Today's mood: ${escapeHTML(state.mood.today || "Not selected")}</p>
-  `;
-}
-
-function setMood(mood) {
-  state.mood.today = mood;
-  save("mood", state.mood);
-  renderMood();
-}
-
-/* --------------------------------------------------
-   FOCUS TIMER
--------------------------------------------------- */
-
-function updatePomoDisplay() {
-  const minutes = Math.floor(state.pomoSeconds / 60);
-  const seconds = state.pomoSeconds % 60;
-
-  if ($("pomoDisplay")) {
-    $("pomoDisplay").textContent =
-      `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  }
-}
-
-function togglePomo() {
-  if (state.pomoRunning) {
-    clearInterval(state.pomoInterval);
-    state.pomoRunning = false;
-
-    if ($("pomoStartBtn")) {
-      $("pomoStartBtn").textContent = "Start";
-    }
+function addGoal() {
+  const input = $("goalInput") || $("dailyGoalInput");
+  if (!input || !input.value.trim()) {
+    showToast("Add a little goal first 🌸");
     return;
   }
 
-  state.pomoRunning = true;
+  const goals = getArray("goals");
+  goals.push({
+    id: uid(),
+    text: input.value.trim(),
+    date: todayKey(),
+    done: false
+  });
 
-  if ($("pomoStartBtn")) {
-    $("pomoStartBtn").textContent = "Pause";
+  save("goals", goals);
+  input.value = "";
+  renderAll();
+  renderHome();
+  showToast("A little goal added ♡");
+}
+
+function toggleGoal(index) {
+  const goals = getArray("goals");
+  if (!goals[index]) return;
+
+  goals[index].done = !goals[index].done;
+  save("goals", goals);
+  renderAll();
+  renderHome();
+
+  showToast(goals[index].done ? "Well done, lovely! ✨" : "Goal reopened");
+}
+
+function deleteGoal(index) {
+  const goals = getArray("goals");
+  goals.splice(index, 1);
+  save("goals", goals);
+  renderAll();
+  renderHome();
+}
+
+function renderGoals() {
+  const container = $("goalsList") || $("dailyGoals");
+  if (!container) return;
+
+  const goals = getArray("goals");
+  if (!goals.length) {
+    container.innerHTML = emptyMessage("Your little goals will appear here 🌷");
+    return;
   }
 
-  state.pomoInterval = setInterval(() => {
-    state.pomoSeconds--;
-    updatePomoDisplay();
+  container.innerHTML = goals.map((goal, index) => `
+    <div class="planner-list-item ${goal.done ? "completed" : ""}">
+      <label style="display:flex;gap:10px;align-items:center;flex:1;">
+        <input type="checkbox" ${goal.done ? "checked" : ""}
+          onchange="toggleGoal(${index})">
+        <span>${escapeHTML(goal.text || goal)}</span>
+      </label>
+      <button type="button" onclick="deleteGoal(${index})">×</button>
+    </div>
+  `).join("");
+}
 
-    if (state.pomoSeconds <= 0) {
-      clearInterval(state.pomoInterval);
-      state.pomoRunning = false;
-      state.pomoSeconds = 0;
+function addTimetable() {
+  const task = $("ttTask");
+  const start = $("ttStart");
+  const end = $("ttEnd");
 
-      if ($("pomoStartBtn")) {
-        $("pomoStartBtn").textContent = "Start";
+  if (!task || !task.value.trim()) {
+    showToast("Add a timetable activity first 🌸");
+    return;
+  }
+
+  const items = getArray("timetable");
+  items.push({
+    id: uid(),
+    task: task.value.trim(),
+    start: start?.value || "",
+    end: end?.value || "",
+    date: todayKey(),
+    done: false
+  });
+
+  save("timetable", items);
+  task.value = "";
+  if (start) start.value = "";
+  if (end) end.value = "";
+
+  renderTimetable();
+  showToast("Added to your day ♡");
+}
+
+function renderTimetable() {
+  const container = $("timetableList") || $("dailyTimetable");
+  if (!container) return;
+
+  const items = getArray("timetable");
+  if (!items.length) {
+    container.innerHTML = emptyMessage("Your timetable is waiting for you 🌷");
+    return;
+  }
+
+  container.innerHTML = items.map((item, index) => `
+    <div class="planner-list-item ${item.done ? "completed" : ""}">
+      <label style="display:flex;gap:10px;align-items:center;flex:1;">
+        <input type="checkbox" ${item.done ? "checked" : ""}
+          onchange="toggleTimetable(${index})">
+        <span>
+          <strong>${escapeHTML(item.task)}</strong>
+          <small style="display:block;color:#a47b8c;">
+            ${escapeHTML(item.start)} ${item.end ? "– " + escapeHTML(item.end) : ""}
+          </small>
+        </span>
+      </label>
+      <button type="button" onclick="deleteTimetable(${index})">×</button>
+    </div>
+  `).join("");
+}
+
+function toggleTimetable(index) {
+  const items = getArray("timetable");
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  save("timetable", items);
+  renderTimetable();
+  renderHome();
+}
+
+function deleteTimetable(index) {
+  const items = getArray("timetable");
+  items.splice(index, 1);
+  save("timetable", items);
+  renderTimetable();
+  renderHome();
+}
+
+function addMeal() {
+  const input = $("mealInput") || $("mealsInput");
+  if (!input || !input.value.trim()) {
+    showToast("Add a meal idea first 🍓");
+    return;
+  }
+
+  const meals = getArray("meals");
+  meals.push({ id: uid(), text: input.value.trim(), date: todayKey() });
+  save("meals", meals);
+  input.value = "";
+  renderMeals();
+}
+
+function renderMeals() {
+  renderTextItems("meals", "mealList", "Your meal ideas will appear here 🍓");
+}
+
+function addGratitude() {
+  const input = $("gratitudeInput");
+  if (!input || !input.value.trim()) {
+    showToast("Write one little thing you're grateful for ♡");
+    return;
+  }
+
+  const items = getArray("gratitude");
+  items.unshift({
+    id: uid(),
+    text: input.value.trim(),
+    date: todayKey()
+  });
+
+  save("gratitude", items);
+  input.value = "";
+  renderGratitude();
+  showToast("A lovely memory saved 🌸");
+}
+
+function renderGratitude() {
+  renderTextItems("gratitude", "gratitudeList", "Your gratitude notes will live here ♡");
+}
+
+function saveMindset() {
+  const input = $("mindsetInput");
+  if (!input) return;
+  save("mindset", input.value);
+  showToast("Your affirmation has been saved ✨");
+}
+
+function loadMindset() {
+  const input = $("mindsetInput");
+  if (input) input.value = load("mindset", "");
+}
+
+function saveMood(value) {
+  const mood = value || $("moodSelect")?.value || $("moodInput")?.value;
+  if (!mood) {
+    showToast("Choose how you're feeling today 🌷");
+    return;
+  }
+
+  const history = getArray("mood");
+  history.unshift({ mood, date: todayKey() });
+  save("mood", history);
+  renderMood();
+  showToast("Check-in saved. Be gentle with yourself ♡");
+}
+
+function renderMood() {
+  const container = $("moodHistory");
+  if (!container) return;
+
+  const history = getArray("mood");
+  container.innerHTML = history.length
+    ? history.slice(0, 7).map(item => `
+        <div class="planner-list-item">
+          <span>${escapeHTML(item.mood)}</span>
+          <small>${formatDate(item.date)}</small>
+        </div>
+      `).join("")
+    : emptyMessage("Your mood check-ins will appear here ♡");
+}
+
+function addReminder() {
+  const input = $("reminderInput");
+  if (!input || !input.value.trim()) {
+    showToast("Write a reminder first 🌸");
+    return;
+  }
+
+  const reminders = getArray("reminders");
+  reminders.push({
+    id: uid(),
+    text: input.value.trim(),
+    date: todayKey(),
+    done: false
+  });
+
+  save("reminders", reminders);
+  input.value = "";
+  renderReminders();
+}
+
+function renderReminders() {
+  renderTextItems("reminders", "reminderList", "No reminders yet 🌷");
+}
+
+function shareWin() {
+  const input = $("winInput");
+  if (!input || !input.value.trim()) {
+    showToast("Write down your little win first ✨");
+    return;
+  }
+
+  const wins = getArray("wins");
+  wins.unshift({ text: input.value.trim(), date: todayKey() });
+  save("wins", wins);
+  input.value = "";
+  showToast("Your win has been saved. Celebrate it! 🎀");
+}
+
+/* ---------------------------------------------------------
+   4. WATER TRACKER
+--------------------------------------------------------- */
+
+function changeWater(amount) {
+  const current = getNumber("water", 0);
+  const next = Math.max(0, current + amount);
+  save("water", next);
+  renderWater();
+}
+
+function addWater() {
+  changeWater(1);
+}
+
+function removeWater() {
+  changeWater(-1);
+}
+
+function setWaterGoal() {
+  const input = $("waterGoalInput");
+  const value = Number(input?.value);
+  if (!Number.isFinite(value) || value < 1) {
+    showToast("Enter a water goal greater than zero 💧");
+    return;
+  }
+
+  save("waterGoal", value);
+  renderWater();
+  showToast("Water goal updated 💗");
+}
+
+function renderWater() {
+  const count = getNumber("water", 0);
+  const goal = getNumber("waterGoal", 8);
+  const countEl = $("waterCount");
+  const progress = $("waterProgress");
+
+  if (countEl) countEl.textContent = count;
+  if (progress) progress.style.width = Math.min(100, count / goal * 100) + "%";
+
+  const goalEl = $("waterGoal");
+  if (goalEl) goalEl.textContent = goal;
+}
+
+/* ---------------------------------------------------------
+   5. POMODORO TIMER
+--------------------------------------------------------- */
+
+let pomodoroSeconds = 25 * 60;
+let pomodoroInterval = null;
+let pomodoroRunning = false;
+
+function updatePomodoroDisplay() {
+  const minutes = Math.floor(pomodoroSeconds / 60);
+  const seconds = pomodoroSeconds % 60;
+  const display = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+  const element = $("pomodoroTimer") || $("timerDisplay");
+  if (element) element.textContent = display;
+}
+
+function startPomodoro() {
+  if (pomodoroRunning) return;
+  pomodoroRunning = true;
+
+  pomodoroInterval = setInterval(() => {
+    pomodoroSeconds--;
+    updatePomodoroDisplay();
+
+    if (pomodoroSeconds <= 0) {
+      clearInterval(pomodoroInterval);
+      pomodoroRunning = false;
+      pomodoroSeconds = 0;
+      updatePomodoroDisplay();
+      showToast("Focus session complete! Take a little break 🌸");
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Productive 🌸", { body: "Your focus session is complete!" });
       }
-
-      alert("Timer finished! Well done 🌸");
     }
   }, 1000);
 }
 
-function setPomoMode(minutes, label) {
-  clearInterval(state.pomoInterval);
-  state.pomoRunning = false;
-  state.pomoSeconds = minutes * 60;
+function pausePomodoro() {
+  clearInterval(pomodoroInterval);
+  pomodoroRunning = false;
+}
 
-  if ($("pomoModeLabel")) {
-    $("pomoModeLabel").textContent = label;
+function resetPomodoro() {
+  pausePomodoro();
+  const minutes = Number($("pomodoroMinutes")?.value || 25);
+  pomodoroSeconds = Math.max(1, minutes) * 60;
+  updatePomodoroDisplay();
+}
+
+function setPomodoro(minutes) {
+  pausePomodoro();
+  pomodoroSeconds = Math.max(1, Number(minutes) || 25) * 60;
+  updatePomodoroDisplay();
+}
+
+/* ---------------------------------------------------------
+   6. HOME DASHBOARD
+--------------------------------------------------------- */
+
+function renderHome() {
+  const goals = getArray("goals");
+  const todayGoals = goals.filter(goal => !goal.date || goal.date === todayKey());
+  const completed = todayGoals.filter(goal => goal.done).length;
+  const total = todayGoals.length;
+  const percentage = total ? Math.round(completed / total * 100) : 0;
+
+  const progressText = $("homeProgress");
+  if (progressText) progressText.textContent = percentage + "%";
+
+  const progressBar = $("homeProgressBar");
+  if (progressBar) progressBar.style.width = percentage + "%";
+
+  const dateElement = $("todayDate");
+  if (dateElement) dateElement.textContent = todayLabel();
+
+  const affirmation = $("dailyAffirmation");
+  if (affirmation) {
+    const affirmations = [
+      "You are allowed to grow at your own pace. 🌷",
+      "Little steps still move you forward. ♡",
+      "You deserve a life that feels as lovely as it looks.",
+      "You don't have to do everything today.",
+      "Give yourself the same kindness you give others.",
+      "Your best is enough, even on quieter days.",
+      "One thing at a time, lovely. You've got this."
+    ];
+
+    const dayIndex = Math.floor(Date.now() / 86400000) % affirmations.length;
+    affirmation.textContent = affirmations[dayIndex];
   }
 
-  if ($("pomoStartBtn")) {
-    $("pomoStartBtn").textContent = "Start";
+  const taskContainer = $("homeTasks");
+  if (taskContainer) {
+    const remaining = todayGoals.filter(goal => !goal.done);
+    taskContainer.innerHTML = remaining.length
+      ? remaining.slice(0, 5).map(goal => `
+          <div class="planner-list-item">
+            <span>${escapeHTML(goal.text)}</span>
+          </div>
+        `).join("")
+      : emptyMessage("Your little task list is clear. Enjoy the breathing space ♡");
   }
 
-  updatePomoDisplay();
-}
+  const upcoming = $("homeUpcoming");
+  if (upcoming) {
+    const events = getArray("calendarEvents")
+      .filter(event => event.date && event.date >= todayKey())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 4);
 
-function resetPomo() {
-  const isBreak = $("pomoModeLabel")?.textContent.includes("Break");
-  setPomoMode(isBreak ? 5 : 25, isBreak ? "5m Break" : "25m Focus");
-}
-
-function startPomodoro() {
-  togglePomo();
-}
-
-/* --------------------------------------------------
-   REMINDERS
--------------------------------------------------- */
-
-function addReminder() {
-  const time = $("remTime")?.value || "";
-  const text = $("remText")?.value.trim();
-
-  if (!text) return alert("Please enter a reminder.");
-
-  addItem(state.reminders, "reminders", { time, text });
-
-  if ($("remText")) $("remText").value = "";
-  renderAll();
-}
-
-/* --------------------------------------------------
-   SHARE DAILY WINS
--------------------------------------------------- */
-
-function shareTodaysWins() {
-  const wins = state.goals
-    .filter(goal => goal.done)
-    .map(goal => goal.text);
-
-  const message = wins.length
-    ? "Today's wins 🌸\n" + wins.join("\n")
-    : "I'm working on my goals today 🌸";
-
-  if (navigator.share) {
-    navigator.share({
-      title: "Today's Wins",
-      text: message
-    }).catch(() => {});
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(message)
-      .then(() => alert("Today's wins copied!"))
-      .catch(() => prompt("Copy your wins:", message));
-  } else {
-    prompt("Copy your wins:", message);
-  }
-}
-
-/* --------------------------------------------------
-   RENDER DAILY SECTIONS
--------------------------------------------------- */
-
-function renderAll() {
-  renderList("starGoalsList", state.goals, "goals", goal => `
-    <label>
-      <input type="checkbox" ${goal.done ? "checked" : ""}
-        onchange="toggleGoal(${state.goals.indexOf(goal)})">
-      ${escapeHTML(goal.text)}
-    </label>
-  `);
-
-  renderList("timetableList", state.timetable, "timetable", item => `
-    <strong>${escapeHTML(item.start)} – ${escapeHTML(item.end)}</strong>
-    ${escapeHTML(item.task)}
-  `);
-
-  renderList("mealSlotsList", state.meals, "meals", item =>
-    escapeHTML(item)
-  );
-
-  renderList("gratitudeList", state.gratitude, "gratitude", item =>
-    `💗 ${escapeHTML(item)}`
-  );
-
-  renderList("reminderList", state.reminders, "reminders", item =>
-    `⏰ ${escapeHTML(item.time)} ${escapeHTML(item.text)}`
-  );
-
-  renderWater();
-  renderMood();
-  updatePomoDisplay();
-
-  if ($("mindsetInput")) {
-    $("mindsetInput").value = state.mindset;
-  }
-
-  if ($("todayDate")) {
-    $("todayDate").textContent = new Date().toLocaleDateString(
-      undefined,
-      { weekday: "long", day: "numeric", month: "long" }
-    );
+    upcoming.innerHTML = events.length
+      ? events.map(event => `
+          <div class="planner-list-item">
+            <span>${escapeHTML(event.title)}</span>
+            <small>${formatDate(event.date)}</small>
+          </div>
+        `).join("")
+      : emptyMessage("No upcoming dates. Add something lovely to look forward to ♡");
   }
 }
 
-/* --------------------------------------------------
-   DEEN — GENERAL SAVED LISTS
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   7. CALENDAR & IMPORTANT DATES
+--------------------------------------------------------- */
 
-const deenLoad = key => load("deen_" + key);
+let calendarMonth = new Date().getMonth();
+let calendarYear = new Date().getFullYear();
 
-function deenSave(key, value) {
-  save("deen_" + key, value);
+function changeCalendarMonth(direction) {
+  calendarMonth += direction;
+
+  if (calendarMonth > 11) {
+    calendarMonth = 0;
+    calendarYear++;
+  } else if (calendarMonth < 0) {
+    calendarMonth = 11;
+    calendarYear--;
+  }
+
+  renderCalendar();
 }
 
-function deenList(id, key) {
-  const el = $(id);
-  if (!el) return;
+function addCalendarEvent() {
+  const titleInput = $("eventTitle") || $("calendarEventTitle");
+  const dateInput = $("eventDate") || $("calendarEventDate");
 
-  const items = deenLoad(key) || [];
+  if (!titleInput?.value.trim() || !dateInput?.value) {
+    showToast("Add an event name and date 📅");
+    return;
+  }
 
-  el.innerHTML = items.map((item, index) => {
-    const text = typeof item === "string" ? item : item.text;
-    const amount = typeof item === "object" ? item.amount : "";
+  const events = getArray("calendarEvents");
+  events.push({
+    id: uid(),
+    title: titleInput.value.trim(),
+    date: dateInput.value,
+    type: $("eventType")?.value || "Personal"
+  });
 
-    return `
-      <div class="planner-card">
-        ${escapeHTML(text)}
-        ${amount ? " — £" + escapeHTML(amount) : ""}
-        <button type="button"
-          onclick="removeDeenItem('${key}', ${index})">✕</button>
+  save("calendarEvents", events);
+  titleInput.value = "";
+  dateInput.value = "";
+  renderCalendar();
+  renderHome();
+  showToast("Important date saved ♡");
+}
+
+function deleteCalendarEvent(index) {
+  const events = getArray("calendarEvents");
+  events.splice(index, 1);
+  save("calendarEvents", events);
+  renderCalendar();
+  renderHome();
+}
+
+function renderCalendar() {
+  const calendar = $("calendarApp");
+  const eventList = $("calendarEvents");
+
+  if (calendar) {
+    const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+    const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+    const events = getArray("calendarEvents");
+
+    const monthTitle = new Date(calendarYear, calendarMonth).toLocaleDateString(undefined, {
+      month: "long",
+      year: "numeric"
+    });
+
+    calendar.innerHTML = `
+      <div class="calendar-heading" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <button type="button" onclick="changeCalendarMonth(-1)">‹</button>
+        <strong>${monthTitle}</strong>
+        <button type="button" onclick="changeCalendarMonth(1)">›</button>
+      </div>
+      <div class="calendar-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;">
+        ${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(day => `<small>${day}</small>`).join("")}
+        ${Array.from({ length: firstDay }, () => `<span></span>`).join("")}
+        ${Array.from({ length: daysInMonth }, (_, index) => {
+          const day = index + 1;
+          const date = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const hasEvent = events.some(event => event.date === date);
+          const isToday = date === todayKey();
+
+          return `
+            <button type="button"
+              onclick="selectCalendarDate('${date}')"
+              style="min-height:38px;border-radius:12px;${isToday ? "background:#f2c6d8;font-weight:bold;" : ""}${hasEvent ? "border:2px solid #d99bb6;" : ""}">
+              ${day}${hasEvent ? " ♡" : ""}
+            </button>
+          `;
+        }).join("")}
       </div>
     `;
-  }).join("");
+  }
+
+  if (eventList) {
+    const events = getArray("calendarEvents").sort((a, b) => a.date.localeCompare(b.date));
+
+    eventList.innerHTML = events.length
+      ? events.map((event, index) => `
+          <div class="planner-list-item">
+            <span>
+              <strong>${escapeHTML(event.title)}</strong>
+              <small style="display:block;color:#a47b8c;">
+                ${formatDate(event.date)} · ${escapeHTML(event.type || "Personal")}
+              </small>
+            </span>
+            <button type="button" onclick="deleteCalendarEvent(${index})">×</button>
+          </div>
+        `).join("")
+      : emptyMessage("No important dates saved yet 🌸");
+  }
 }
 
-function removeDeenItem(key, index) {
-  const items = deenLoad(key) || [];
-  items.splice(index, 1);
-  deenSave(key, items);
-  renderDeen();
+function selectCalendarDate(date) {
+  const input = $("eventDate") || $("calendarEventDate");
+  if (input) input.value = date;
+  showToast("Date selected: " + formatDate(date));
 }
 
-function addDeenEntry(key, text, amount = "") {
-  if (!text || !String(text).trim()) return;
+/* ---------------------------------------------------------
+   8. GOALS CENTRE & ACHIEVEMENTS
+--------------------------------------------------------- */
 
-  const items = deenLoad(key) || [];
-  items.push({ text: String(text).trim(), amount });
+function addBigGoal() {
+  const input = $("bigGoalInput") || $("goalCentreInput");
+  if (!input?.value.trim()) {
+    showToast("Give your goal a name first 🌷");
+    return;
+  }
 
-  deenSave(key, items);
-  renderDeen();
+  const goals = getArray("bigGoals");
+  goals.push({
+    id: uid(),
+    text: input.value.trim(),
+    progress: 0,
+    created: todayKey()
+  });
+
+  save("bigGoals", goals);
+  input.value = "";
+  renderGoalsCentre();
+  showToast("A new dream added to your goals ♡");
 }
 
-/* --------------------------------------------------
-   SALAH TRACKER
--------------------------------------------------- */
+function updateBigGoal(index, value) {
+  const goals = getArray("bigGoals");
+  if (!goals[index]) return;
+
+  goals[index].progress = Math.min(100, Math.max(0, Number(value) || 0));
+  save("bigGoals", goals);
+  renderGoalsCentre();
+}
+
+function deleteBigGoal(index) {
+  const goals = getArray("bigGoals");
+  goals.splice(index, 1);
+  save("bigGoals", goals);
+  renderGoalsCentre();
+}
+
+function renderGoalsCentre() {
+  const container = $("goalsCentre");
+  if (container) {
+    const goals = getArray("bigGoals");
+
+    container.innerHTML = goals.length
+      ? goals.map((goal, index) => `
+          <div class="mini-card" style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <strong>${escapeHTML(goal.text)}</strong>
+              <button type="button" onclick="deleteBigGoal(${index})">×</button>
+            </div>
+            <p>${goal.progress}% complete</p>
+            <input type="range" min="0" max="100" value="${goal.progress}"
+              aria-label="Goal progress"
+              oninput="updateBigGoal(${index},this.value)">
+            <div style="height:8px;border-radius:10px;background:#f4e1e9;overflow:hidden;">
+              <div style="height:100%;width:${goal.progress}%;background:#d99bb6;border-radius:10px;"></div>
+            </div>
+          </div>
+        `).join("")
+      : emptyMessage("Your bigger dreams belong here ✨");
+  }
+
+  const achievements = $("goalAchievements");
+  if (achievements) {
+    const completed = getArray("goals").filter(goal => goal.done).length;
+    const bigGoals = getArray("bigGoals").filter(goal => goal.progress === 100).length;
+
+    achievements.innerHTML = `
+      <div class="mini-card">🌸 Daily tasks completed: <strong>${completed}</strong></div>
+      <div class="mini-card">🎀 Big goals completed: <strong>${bigGoals}</strong></div>
+      <div class="mini-card">✨ Keep showing up for yourself.</div>
+    `;
+  }
+}
+
+/* ---------------------------------------------------------
+   9. STUDY CENTRE
+--------------------------------------------------------- */
+
+function addSubject() {
+  const input = $("subjectInput");
+  if (!input?.value.trim()) {
+    showToast("Enter a subject name 📚");
+    return;
+  }
+
+  const subjects = getArray("studySubjects");
+  subjects.push({ id: uid(), name: input.value.trim() });
+  save("studySubjects", subjects);
+  input.value = "";
+  renderStudy();
+}
+
+function deleteSubject(index) {
+  const subjects = getArray("studySubjects");
+  subjects.splice(index, 1);
+  save("studySubjects", subjects);
+  renderStudy();
+}
+
+function addStudySession() {
+  const title = $("studySessionInput");
+  const date = $("studySessionDate");
+
+  if (!title?.value.trim()) {
+    showToast("Add a study session first 📖");
+    return;
+  }
+
+  const sessions = getArray("studySessions");
+  sessions.push({
+    id: uid(),
+    title: title.value.trim(),
+    date: date?.value || todayKey(),
+    done: false
+  });
+
+  save("studySessions", sessions);
+  title.value = "";
+  if (date) date.value = "";
+  renderStudy();
+}
+
+function toggleStudySession(index) {
+  const sessions = getArray("studySessions");
+  if (!sessions[index]) return;
+  sessions[index].done = !sessions[index].done;
+  save("studySessions", sessions);
+  renderStudy();
+}
+
+function deleteStudySession(index) {
+  const sessions = getArray("studySessions");
+  sessions.splice(index, 1);
+  save("studySessions", sessions);
+  renderStudy();
+}
+
+function addFlashcard() {
+  const question = $("flashcardQuestion");
+  const answer = $("flashcardAnswer");
+
+  if (!question?.value.trim() || !answer?.value.trim()) {
+    showToast("Add both a question and an answer 💗");
+    return;
+  }
+
+  const cards = getArray("flashcards");
+  cards.push({
+    id: uid(),
+    question: question.value.trim(),
+    answer: answer.value.trim()
+  });
+
+  save("flashcards", cards);
+  question.value = "";
+  answer.value = "";
+  renderStudy();
+  showToast("Flashcard saved 📚");
+}
+
+function deleteFlashcard(index) {
+  const cards = getArray("flashcards");
+  cards.splice(index, 1);
+  save("flashcards", cards);
+  renderStudy();
+}
+
+function addExam() {
+  const title = $("examTitle");
+  const date = $("examDate");
+
+  if (!title?.value.trim() || !date?.value) {
+    showToast("Add an exam name and date 📅");
+    return;
+  }
+
+  const exams = getArray("studyExams");
+  exams.push({ id: uid(), title: title.value.trim(), date: date.value });
+  save("studyExams", exams);
+  title.value = "";
+  date.value = "";
+  renderStudy();
+}
+
+function deleteExam(index) {
+  const exams = getArray("studyExams");
+  exams.splice(index, 1);
+  save("studyExams", exams);
+  renderStudy();
+}
+
+function renderStudy() {
+  const subjects = $("studySubjects");
+  if (subjects) {
+    const items = getArray("studySubjects");
+    subjects.innerHTML = items.length
+      ? items.map((item, index) => `
+          <div class="planner-list-item">
+            <span>📚 ${escapeHTML(item.name)}</span>
+            <button type="button" onclick="deleteSubject(${index})">×</button>
+          </div>
+        `).join("")
+      : emptyMessage("Add your subjects here 🌸");
+  }
+
+  const sessions = $("studySessions");
+  if (sessions) {
+    const items = getArray("studySessions");
+    sessions.innerHTML = items.length
+      ? items.map((item, index) => `
+          <div class="planner-list-item ${item.done ? "completed" : ""}">
+            <label style="display:flex;gap:10px;align-items:center;flex:1;">
+              <input type="checkbox" ${item.done ? "checked" : ""}
+                onchange="toggleStudySession(${index})">
+              <span>${escapeHTML(item.title)}<small style="display:block;">${formatDate(item.date)}</small></span>
+            </label>
+            <button type="button" onclick="deleteStudySession(${index})">×</button>
+          </div>
+        `).join("")
+      : emptyMessage("Your study sessions will appear here 📖");
+  }
+
+  const flashcards = $("studyFlashcards");
+  if (flashcards) {
+    const items = getArray("flashcards");
+    flashcards.innerHTML = items.length
+      ? items.map((item, index) => `
+          <details class="mini-card" style="margin:8px 0;">
+            <summary>${escapeHTML(item.question)}</summary>
+            <p>${escapeHTML(item.answer)}</p>
+            <button type="button" onclick="deleteFlashcard(${index})">Delete card</button>
+          </details>
+        `).join("")
+      : emptyMessage("Create your first revision flashcard ✨");
+  }
+
+  const exams = $("studyExams");
+  if (exams) {
+    const items = getArray("studyExams").sort((a, b) => a.date.localeCompare(b.date));
+    exams.innerHTML = items.length
+      ? items.map((item, index) => {
+          const days = Math.ceil((new Date(item.date + "T12:00:00") - new Date(todayKey() + "T12:00:00")) / 86400000);
+          return `
+            <div class="planner-list-item">
+              <span>
+                <strong>${escapeHTML(item.title)}</strong>
+                <small style="display:block;">${formatDate(item.date)} · ${days < 0 ? "Date passed" : days === 0 ? "Today!" : days + " days to go"}</small>
+              </span>
+              <button type="button" onclick="deleteExam(${index})">×</button>
+            </div>
+          `;
+        }).join("")
+      : emptyMessage("Your exam countdowns will appear here 🎀");
+  }
+}
+
+/* ---------------------------------------------------------
+   10. DEEN — SALAH, QURAN, DHIKR & MORE
+--------------------------------------------------------- */
+
+function deenLoad(key, fallback = []) {
+  return load("deen_" + key, fallback);
+}
+
+function deenSave(key, value) {
+  return save("deen_" + key, value);
+}
 
 const salahNames = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 
+function toggleSalah(name, checked) {
+  const record = deenLoad("salah_" + todayKey(), {});
+  record[name] = checked;
+  deenSave("salah_" + todayKey(), record);
+  renderSalah();
+}
+
 function renderSalah() {
-  const el = $("salahList");
-  if (!el) return;
+  const container = $("salahList");
+  if (!container) return;
 
-  const checked = deenLoad("salah") || {};
-  const extras = deenLoad("extraPrayers") || [];
+  const record = deenLoad("salah_" + todayKey(), {});
 
-  el.innerHTML = salahNames.map(name => `
-    <label>
-      <input type="checkbox"
-        ${checked[name] ? "checked" : ""}
-        onchange="setSalah('${name}', this.checked)">
-      ${name}
-    </label>
-  `).join("") + extras.map((name, index) => `
-    <label>
-      <input type="checkbox"
-        ${checked[name] ? "checked" : ""}
-        onchange="setSalah(${JSON.stringify(name)}, this.checked)">
-      ${escapeHTML(name)}
-      <button type="button"
-        onclick="removePrayerSlot(${index})">✕</button>
+  container.innerHTML = salahNames.map(name => `
+    <label class="planner-list-item" style="display:flex;align-items:center;gap:10px;">
+      <input type="checkbox" ${record[name] ? "checked" : ""}
+        onchange="toggleSalah('${name}',this.checked)">
+      <span>${name}</span>
+      <span style="margin-left:auto;">${record[name] ? "♡" : ""}</span>
     </label>
   `).join("");
 }
 
-function setSalah(name, value) {
-  const checked = deenLoad("salah") || {};
-  checked[name] = value;
-  deenSave("salah", checked);
-}
-
-function addPrayerSlot() {
-  const name = promptEntry("Enter the name of an additional prayer:");
-  if (!name) return;
-
-  const extras = deenLoad("extraPrayers") || [];
-
-  if (salahNames.includes(name) || extras.includes(name)) {
-    return alert("That prayer is already listed.");
-  }
-
-  extras.push(name);
-  deenSave("extraPrayers", extras);
-  renderSalah();
-}
-
-function removePrayerSlot(index) {
-  const extras = deenLoad("extraPrayers") || [];
-  const name = extras[index];
-
-  extras.splice(index, 1);
-  deenSave("extraPrayers", extras);
-
-  const checked = deenLoad("salah") || {};
-  delete checked[name];
-  deenSave("salah", checked);
-
-  renderSalah();
-}
-
-/* --------------------------------------------------
-   SADAQAH
--------------------------------------------------- */
-
-function logSunnahSadaqah(deed) {
-  addDeenEntry("sadaqah", deed);
-}
-
-function logMoneySadaqah() {
-  const text = $("sadCause")?.value.trim();
-  const amount = $("sadAmount")?.value || "";
-
-  if (!text) return alert("Please enter your good deed.");
-
-  if (amount && (!Number.isFinite(Number(amount)) || Number(amount) < 0)) {
-    return alert("Please enter a valid amount.");
-  }
-
-  addDeenEntry("sadaqah", text, amount);
-
-  if ($("sadCause")) $("sadCause").value = "";
-  if ($("sadAmount")) $("sadAmount").value = "";
-}
-
 function addSadaqah() {
-  logMoneySadaqah();
+  const input = $("sadaqahInput");
+  if (!input?.value.trim()) {
+    showToast("Add your sadaqah note 🌙");
+    return;
+  }
+
+  const items = deenLoad("sadaqah", []);
+  items.unshift({ text: input.value.trim(), date: todayKey() });
+  deenSave("sadaqah", items);
+  input.value = "";
+  renderDeen();
+  showToast("May it be accepted ♡");
 }
 
-/* --------------------------------------------------
-   TAHAJJUD
--------------------------------------------------- */
-
-function toggleTahajjud() {
-  deenSave("tahajjud", $("tahajjudCheck")?.checked || false);
+function addTahajjud() {
+  const items = deenLoad("tahajjud", []);
+  items.unshift({ date: todayKey(), done: true });
+  deenSave("tahajjud", items);
+  renderDeen();
+  showToast("May your night prayer be accepted 🌙");
 }
-
-function updateTahajjudTime(value) {
-  deenSave("tahajjudTime", value);
-}
-
-/* --------------------------------------------------
-   PERSONAL DUAS
--------------------------------------------------- */
 
 function addDua() {
   const input = $("duaInput");
-  if (!input?.value.trim()) return;
+  if (!input?.value.trim()) {
+    showToast("Write your dua first ♡");
+    return;
+  }
 
-  addDeenEntry("duas", input.value);
+  const items = deenLoad("duas", []);
+  items.unshift({ id: uid(), text: input.value.trim(), date: todayKey() });
+  deenSave("duas", items);
   input.value = "";
+  renderDeen();
 }
 
-/* --------------------------------------------------
-   DHIKR COUNTER
--------------------------------------------------- */
+function addDeenGoal() {
+  const input = $("deenGoalInput");
+  if (!input?.value.trim()) {
+    showToast("Add a Deen goal 🌙");
+    return;
+  }
+
+  const items = deenLoad("goals", []);
+  items.push({ id: uid(), text: input.value.trim(), done: false });
+  deenSave("goals", items);
+  input.value = "";
+  renderDeen();
+}
+
+function toggleDeenGoal(index) {
+  const items = deenLoad("goals", []);
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  deenSave("goals", items);
+  renderDeen();
+}
+
+function addQuranProgress() {
+  const input = $("quranInput");
+  const amount = Number(input?.value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showToast("Enter the number of pages read 📖");
+    return;
+  }
+
+  const total = Number(deenLoad("quranPages", 0)) + amount;
+  deenSave("quranPages", total);
+  if (input) input.value = "";
+
+  const display = $("quranProgress");
+  if (display) display.textContent = total + " pages read";
+
+  showToast("May the Quran bring you peace ♡");
+}
+
+function addFast() {
+  const input = $("fastNote");
+  const items = deenLoad("fasting", []);
+  items.unshift({
+    date: todayKey(),
+    note: input?.value.trim() || "Fast completed"
+  });
+  deenSave("fasting", items);
+  if (input) input.value = "";
+  renderDeen();
+  showToast("May your fast be accepted 🌙");
+}
+
+function addHadith() {
+  const quote = $("hadithInput");
+  const source = $("hadithSource");
+  if (!quote?.value.trim()) {
+    showToast("Add the Hadith text first");
+    return;
+  }
+
+  const items = deenLoad("hadithNotes", []);
+  items.unshift({
+    text: quote.value.trim(),
+    source: source?.value.trim() || "",
+    date: todayKey()
+  });
+
+  deenSave("hadithNotes", items);
+  quote.value = "";
+  if (source) source.value = "";
+  renderDeen();
+}
+
+function renderDeen() {
+  renderSalah();
+
+  const listMappings = [
+    ["sadaqah", "sadaqahList", "No sadaqah notes yet ♡"],
+    ["duas", "duaList", "Your personal duas will appear here 🌙"],
+    ["goals", "deenGoalsList", "Add a gentle Deen goal 🌸"],
+    ["fasting", "fastingList", "Your fasting notes will appear here 🌙"],
+    ["hadithNotes", "hadithList", "Your saved Hadith notes will appear here 📖"]
+  ];
+
+  listMappings.forEach(([key, id, empty]) => {
+    const container = $(id);
+    if (!container) return;
+
+    const items = deenLoad(key, []);
+    container.innerHTML = items.length
+      ? items.map((item, index) => `
+          <div class="planner-list-item">
+            ${key === "goals"
+              ? `<label style="display:flex;align-items:center;gap:10px;flex:1;"><input type="checkbox" ${item.done ? "checked" : ""} onchange="toggleDeenGoal(${index})"><span>${escapeHTML(item.text)}</span></label>`
+              : `<span>${escapeHTML(item.text || item.note || "")}${item.source ? `<small style="display:block;">${escapeHTML(item.source)}</small>` : ""}<small style="display:block;color:#a47b8c;">${formatDate(item.date)}</small></span>`
+            }
+          </div>
+        `).join("")
+      : emptyMessage(empty);
+  });
+
+  const quran = $("quranProgress");
+  if (quran) quran.textContent = Number(deenLoad("quranPages", 0)) + " pages read";
+
+  renderDhikr();
+}
+
+/* ---------------------------------------------------------
+   11. CUTE DIGITAL TASBIH COUNTER
+   Keeps existing dhikrPhrase and dhikrCount values.
+--------------------------------------------------------- */
+
+function currentDhikrPhrase() {
+  return deenLoad("dhikrPhrase", "SubhanAllah");
+}
+
+function currentDhikrCount() {
+  return Math.max(0, Number(deenLoad("dhikrCount", 0)) || 0);
+}
+
+function currentDhikrTarget() {
+  return Math.max(1, Number(deenLoad("dhikrTarget", 33)) || 33);
+}
 
 function changeDhikrPhrase(value) {
+  if (value === "custom") {
+    const customInput = $("customDhikr");
+    if (customInput) {
+      customInput.hidden = false;
+      customInput.style.display = "block";
+      customInput.focus();
+    }
+    deenSave("dhikrPhrase", "custom");
+    return;
+  }
+
   deenSave("dhikrPhrase", value);
   deenSave("dhikrCount", 0);
+  deenSave("dhikrHistory", []);
+  renderDhikr();
+  showToast("A fresh tasbih session 🌸");
+}
 
-  if ($("dhikrCount")) {
-    $("dhikrCount").textContent = "0";
+function saveCustomDhikr() {
+  const input = $("customDhikr");
+  if (!input?.value.trim()) {
+    showToast("Write your Dhikr phrase first ♡");
+    return;
+  }
+
+  deenSave("customDhikrPhrase", input.value.trim());
+  deenSave("dhikrPhrase", "custom");
+  deenSave("dhikrCount", 0);
+  deenSave("dhikrHistory", []);
+  renderDhikr();
+  showToast("Your personal Dhikr is ready 🌙");
+}
+
+function setDhikrTarget(value) {
+  const target = Math.max(1, Number(value) || 33);
+  deenSave("dhikrTarget", target);
+  renderDhikr();
+}
+
+function incrementDhikr() {
+  const count = currentDhikrCount() + 1;
+  const target = currentDhikrTarget();
+
+  deenSave("dhikrCount", count);
+
+  const history = deenLoad("dhikrHistory", []);
+  history.push({ count, date: todayKey() });
+  deenSave("dhikrHistory", history.slice(-500));
+
+  renderDhikr();
+
+  if (count === target) {
+    showToast("Alhamdulillah! You reached your target 🤍");
+    celebrateDhikr();
+  } else if (count > target && (count - target) % target === 0) {
+    showToast("Another beautiful round completed ✨");
   }
 }
 
 function tapDhikr() {
-  const count = Number(deenLoad("dhikrCount") || 0) + 1;
-  deenSave("dhikrCount", count);
-
-  if ($("dhikrCount")) {
-    $("dhikrCount").textContent = count;
-  }
+  incrementDhikr();
 }
 
-function incrementDhikr() {
-  tapDhikr();
+function undoDhikr() {
+  const count = currentDhikrCount();
+  if (count <= 0) return;
+
+  deenSave("dhikrCount", count - 1);
+
+  const history = deenLoad("dhikrHistory", []);
+  history.pop();
+  deenSave("dhikrHistory", history);
+
+  renderDhikr();
+  showToast("Last count undone ♡");
 }
 
 function resetDhikr() {
   deenSave("dhikrCount", 0);
-
-  if ($("dhikrCount")) {
-    $("dhikrCount").textContent = "0";
-  }
+  deenSave("dhikrHistory", []);
+  renderDhikr();
+  showToast("A fresh start 🌸");
 }
 
-/* --------------------------------------------------
-   DEEN GOALS
--------------------------------------------------- */
+function celebrateDhikr() {
+  const ring = $("dhikrRing");
+  if (!ring) return;
 
-function addDeenGoal() {
-  const input = $("deenGoalInput");
-  if (!input?.value.trim()) return;
+  ring.classList.remove("tasbih-celebrate");
+  void ring.offsetWidth;
+  ring.classList.add("tasbih-celebrate");
 
-  addDeenEntry("goals", input.value);
-  input.value = "";
+  setTimeout(() => ring.classList.remove("tasbih-celebrate"), 1200);
 }
 
-/* --------------------------------------------------
-   QURAN PROGRESS
--------------------------------------------------- */
+function renderDhikr() {
+  const count = currentDhikrCount();
+  const target = currentDhikrTarget();
+  const phrase = currentDhikrPhrase();
+  const customPhrase = deenLoad("customDhikrPhrase", "");
+  const displayPhrase = phrase === "custom" ? customPhrase || "My Dhikr" : phrase;
 
-function updateQuran() {
-  const surah = $("quranSurah")?.value || "";
-  const juz = Math.max(
-    0,
-    Math.min(30, Number($("quranJuz")?.value || 0))
-  );
+  const countElement = $("dhikrCount");
+  if (countElement) countElement.textContent = count;
 
-  deenSave("quran", { surah, juz });
-
-  const fill = $("quranFill");
-  if (fill) {
-    fill.style.width = (juz / 30 * 100) + "%";
-  }
-}
-
-/* --------------------------------------------------
-   FASTING TRACKER
--------------------------------------------------- */
-
-function logFast() {
-  const category = $("fastCategory")?.value || "Fast";
-  const note = $("fastLabel")?.value.trim() || "";
-
-  addDeenEntry("fasts", category + (note ? " — " + note : ""));
-
-  if ($("fastLabel")) $("fastLabel").value = "";
-}
-
-function addFast() {
-  logFast();
-}
-
-function renderFasts() {
-  const fasts = deenLoad("fasts") || [];
-
-  if ($("fastSummary")) {
-    $("fastSummary").textContent = "Fasts logged: " + fasts.length;
+  const phraseSelect = $("dhikrPhrase");
+  if (phraseSelect && phraseSelect.value !== phrase) {
+    phraseSelect.value = phrase;
   }
 
-  deenList("fastList", "fasts");
-}
-
-/* --------------------------------------------------
-   HADITH
--------------------------------------------------- */
-
-let hadithIndex = 1;
-
-const verifiedHadith = {
-  1: {
-    text: "Actions are judged by intentions, and every person will have what they intended. Whoever migrates for Allah and His Messenger, their migration is for Allah and His Messenger; and whoever migrates for worldly gain or to marry, their migration is for what they migrated for.",
-    reference: "Narrated by Umar ibn al-Khattab (RA). Sahih al-Bukhari 1 and Sahih Muslim 1907. An-Nawawi's Forty Hadith, Hadith 1."
-  }
-};
-
-function showHadith() {
-  const hadith = verifiedHadith[hadithIndex];
-
-  if ($("hadithNum")) {
-    $("hadithNum").textContent = "Hadith " + hadithIndex + " of 40";
+  const customInput = $("customDhikr");
+  if (customInput && phrase === "custom") {
+    customInput.hidden = false;
+    customInput.style.display = "block";
+    customInput.value = customPhrase;
   }
 
-  if ($("hadithText")) {
-    $("hadithText").textContent = hadith
-      ? hadith.text
-      : "This Hadith has not yet been added. Please check back later.";
-  }
+  const targetSelect = $("dhikrTarget");
+  if (targetSelect) targetSelect.value = String(target);
 
-  if ($("hadithRef")) {
-    $("hadithRef").textContent = hadith
-      ? hadith.reference
-      : "An-Nawawi's Forty Hadith";
-  }
-}
-
-function prevHadith() {
-  if (hadithIndex <= 1) {
-    return alert("You are already viewing the first Hadith.");
-  }
-
-  hadithIndex--;
-  showHadith();
-}
-
-function nextHadith() {
-  if (hadithIndex >= 40) {
-    hadithIndex = 1;
-  } else {
-    hadithIndex++;
-  }
-
-  showHadith();
-}
-
-/* --------------------------------------------------
-   LOCATION AND QIBLA
--------------------------------------------------- */
-
-let qiblaBearing = null;
-let compassEnabled = false;
-
-function calculateQibla(lat, lon) {
-  const kaabaLat = 21.4225 * Math.PI / 180;
-  const kaabaLon = 39.8262 * Math.PI / 180;
-  const userLat = lat * Math.PI / 180;
-  const userLon = lon * Math.PI / 180;
-  const difference = kaabaLon - userLon;
-
-  const y = Math.sin(difference);
-  const x = Math.cos(userLat) * Math.tan(kaabaLat) -
-    Math.sin(userLat) * Math.cos(difference);
-
-  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-}
-
-function detectSalahAndQibla() {
-  if (!navigator.geolocation) {
-    return alert("Location services are not supported by this browser.");
-  }
-
-  if ($("locLabel")) {
-    $("locLabel").textContent = "Requesting your location…";
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    position => {
-      const lat = position.coords.latitude;
-      const lon = position.coords.longitude;
-
-      qiblaBearing = calculateQibla(lat, lon);
-
-      if ($("locLabel")) {
-        $("locLabel").textContent =
-          `Location received: ${lat.toFixed(3)}, ${lon.toFixed(3)}.`;
-      }
-
-      if ($("qiblaDegBadge")) {
-        $("qiblaDegBadge").textContent =
-          Math.round(qiblaBearing) + "° from true north";
-      }
-
-      if ($("qiblaNeedle")) {
-        $("qiblaNeedle").style.transform =
-          `rotate(${qiblaBearing}deg)`;
-      }
-    },
-    () => {
-      if ($("locLabel")) {
-        $("locLabel").textContent = "Location permission was not granted.";
-      } else {
-        alert("Location permission was not granted.");
-      }
-    },
-    { enableHighAccuracy: true, timeout: 10000 }
-  );
-}
-
-function handleCompassOrientation(event) {
-  let heading = event.webkitCompassHeading;
-
-  if (typeof heading !== "number" && typeof event.alpha === "number") {
-    heading = 360 - event.alpha;
-  }
-
-  if (typeof heading !== "number" || qiblaBearing === null) return;
-
-  const rotation = (qiblaBearing - heading + 360) % 360;
-
-  if ($("qiblaNeedle")) {
-    $("qiblaNeedle").style.transform = `rotate(${rotation}deg)`;
-  }
-}
-
-async function enableLiveCompass() {
-  if (qiblaBearing === null) {
-    return alert("Please calculate your Qibla direction first.");
-  }
-
-  if (!("DeviceOrientationEvent" in window)) {
-    return alert("This device does not support a live compass.");
-  }
-
-  try {
-    if (typeof DeviceOrientationEvent.requestPermission === "function") {
-      const permission = await DeviceOrientationEvent.requestPermission();
-
-      if (permission !== "granted") {
-        return alert("Compass permission was not granted.");
-      }
-    }
-
-    if (!compassEnabled) {
-      window.addEventListener("deviceorientation", handleCompassOrientation);
-      compassEnabled = true;
-    }
-
-    alert("Live compass enabled. Hold your phone flat for the best result.");
-  } catch {
-    alert("Your device could not enable the live compass.");
-  }
-}
-
-/* --------------------------------------------------
-   RENDER DEEN
--------------------------------------------------- */
-
-function renderDeen() {
-  renderSalah();
-  deenList("sadaqahList", "sadaqah");
-  deenList("duaList", "duas");
-  deenList("deenGoalsList", "goals");
-  renderFasts();
-
-  if ($("sadaqahBadge")) {
-    const count = (deenLoad("sadaqah") || []).length;
-    $("sadaqahBadge").textContent = count + " deeds";
-  }
-
-  if ($("tahajjudCheck")) {
-    $("tahajjudCheck").checked = !!deenLoad("tahajjud");
-  }
-
-  if ($("tahajjudTime")) {
-    $("tahajjudTime").value = deenLoad("tahajjudTime") || "";
-  }
-
-  if ($("dhikrCount")) {
-    $("dhikrCount").textContent = deenLoad("dhikrCount") || 0;
-  }
-
-  if ($("quranSurah")) {
-    const quran = deenLoad("quran") || {};
-    $("quranSurah").value = quran.surah || "";
-
-    if ($("quranJuz")) {
-      $("quranJuz").value = quran.juz || "";
-    }
-
-    if ($("quranFill")) {
-      $("quranFill").style.width =
-        ((quran.juz || 0) / 30 * 100) + "%";
+  const progress = Math.min(100, count / target * 100);
+  const progressBar = $("dhikrProgress");
+  if (progressBar) {
+    if (progressBar.tagName === "SVG") {
+      progressBar.style.setProperty("--progress", progress + "%");
+    } else {
+      progressBar.style.width = progress + "%";
     }
   }
 
-  showHadith();
+  const ring = $("dhikrRing");
+  if (ring) {
+    ring.style.setProperty("--dhikr-progress", progress + "%");
+    ring.style.background = `conic-gradient(#d99bb6 ${progress * 3.6}deg, #f5e4eb 0deg)`;
+  }
+
+  const phraseDisplay = $("dhikrPhraseDisplay");
+  if (phraseDisplay) phraseDisplay.textContent = displayPhrase;
+
+  const message = $("dhikrMessage");
+  if (message) {
+    message.textContent = count >= target
+      ? "Beautifully done. May it be accepted 🤍"
+      : `${Math.max(0, target - count)} more to reach your target ♡`;
+  }
 }
 
-/* --------------------------------------------------
-   WELLNESS — WORKOUTS
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   12. WELLNESS
+--------------------------------------------------------- */
 
 function addWorkout() {
-  const input = $("workName");
-  const durationInput = $("workDur");
-
-  const workout = input?.value.trim() ||
-    promptEntry("What workout did you do?");
-
-  if (!workout) return;
-
-  const duration = durationInput?.value.trim() || "";
-
-  if (duration && (!Number.isFinite(Number(duration)) || Number(duration) < 0)) {
-    return alert("Please enter a valid workout duration.");
+  const input = $("workoutInput");
+  if (!input?.value.trim()) {
+    showToast("Add a workout first 🌸");
+    return;
   }
 
-  const items = load("wellness_workouts");
-  items.push({
-    text: workout,
-    duration,
-    date: todayKey()
-  });
-
+  const items = getArray("wellness_workouts");
+  items.unshift({ text: input.value.trim(), date: todayKey() });
   save("wellness_workouts", items);
-
-  if (input) input.value = "";
-  if (durationInput) durationInput.value = "";
-
-  renderWellness();
-}
-
-/* --------------------------------------------------
-   WELLNESS — CHECK-INS
--------------------------------------------------- */
-
-function saveCheckinLog() {
-  const text = $("checkinNote")?.value.trim() ||
-    $("checkinInput")?.value.trim() ||
-    promptEntry("How are you feeling today?");
-
-  if (!text) return;
-
-  const items = load("wellness_checkins");
-  items.push({ text, date: todayKey() });
-  save("wellness_checkins", items);
-
-  if ($("checkinNote")) $("checkinNote").value = "";
-  if ($("checkinInput")) $("checkinInput").value = "";
-
+  input.value = "";
   renderWellness();
 }
 
 function saveCheckin() {
-  saveCheckinLog();
+  const mood = $("checkinMood")?.value || $("wellnessMood")?.value || "Feeling good";
+  const note = $("checkinNote")?.value || "";
+
+  const items = getArray("wellness_checkins");
+  items.unshift({ mood, note, date: todayKey() });
+  save("wellness_checkins", items);
+
+  if ($("checkinNote")) $("checkinNote").value = "";
+  renderWellness();
+  showToast("Your check-in is saved ♡");
 }
 
-function updateCheckinNote(value) {
-  save("checkinNote", value);
+function addHabit() {
+  const input = $("habitInput");
+  if (!input?.value.trim()) {
+    showToast("Give your habit a name 🌷");
+    return;
+  }
+
+  const items = getArray("wellness_habits");
+  items.push({ id: uid(), text: input.value.trim(), done: false, date: todayKey() });
+  save("wellness_habits", items);
+  input.value = "";
+  renderWellness();
 }
 
-/* --------------------------------------------------
-   WELLNESS — SKINCARE
--------------------------------------------------- */
-
-function addSkin() {
-  const timeInput = $("skinTime");
-  const stepInput = $("skinStep");
-
-  const step = stepInput?.value.trim() ||
-    promptEntry("What skincare step or product did you use?");
-
-  if (!step) return;
-
-  const time = timeInput?.value || "";
-  const text = time ? `${time}: ${step}` : step;
-
-  const items = load("wellness_skincare");
-  items.push({ text, date: todayKey() });
-  save("wellness_skincare", items);
-
-  if (stepInput) stepInput.value = "";
+function toggleHabit(index) {
+  const items = getArray("wellness_habits");
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  items[index].date = todayKey();
+  save("wellness_habits", items);
   renderWellness();
 }
 
 function addSkinStep() {
-  addSkin();
-}
+  const input = $("skinInput");
+  if (!input?.value.trim()) {
+    showToast("Add a skincare step 🧴");
+    return;
+  }
 
-/* --------------------------------------------------
-   WELLNESS — HABITS
--------------------------------------------------- */
-
-function addHabit() {
-  const input = $("habitInput");
-  const text = input?.value.trim() ||
-    promptEntry("What habit would you like to track?");
-
-  if (!text) return;
-
-  const items = load("wellness_habits");
-  items.push({ text, done: false });
-  save("wellness_habits", items);
-
-  if (input) input.value = "";
+  const items = getArray("wellness_skincare");
+  items.push({ id: uid(), text: input.value.trim(), done: false });
+  save("wellness_skincare", items);
+  input.value = "";
   renderWellness();
 }
 
-function toggleWellnessHabit(index, done) {
-  const items = load("wellness_habits");
+function toggleSkinStep(index) {
+  const items = getArray("wellness_skincare");
   if (!items[index]) return;
-
-  items[index].done = done;
-  save("wellness_habits", items);
+  items[index].done = !items[index].done;
+  save("wellness_skincare", items);
   renderWellness();
-}
-
-function removeWellness(type, index) {
-  const key = "wellness_" + type;
-  const items = load(key);
-
-  items.splice(index, 1);
-  save(key, items);
-  renderWellness();
-}
-
-/* --------------------------------------------------
-   WELLNESS — PERIOD TRACKER
--------------------------------------------------- */
-
-function updatePeriod() {
-  const dateInput = $("periodStart");
-  const cycleInput = $("cycleLen");
-
-  const date = dateInput?.value;
-
-  if (!date) {
-    return alert("Please select the first day of your period.");
-  }
-
-  const startDate = new Date(date + "T00:00:00");
-
-  if (Number.isNaN(startDate.getTime()) || date > todayKey()) {
-    return alert("Please enter a valid date that is not in the future.");
-  }
-
-  const cycleLength = Number(cycleInput?.value || 28);
-
-  if (!Number.isInteger(cycleLength) || cycleLength < 15 || cycleLength > 60) {
-    return alert("Please enter a cycle length between 15 and 60 days.");
-  }
-
-  save("wellness_period_date", date);
-  save("wellness_cycle_length", cycleLength);
-
-  const today = new Date(todayKey() + "T00:00:00");
-  const daysSince = Math.floor(
-    (today - startDate) / (1000 * 60 * 60 * 24)
-  );
-
-  const cycleDay = (daysSince % cycleLength) + 1;
-  const nextDate = new Date(startDate);
-  nextDate.setDate(
-    startDate.getDate() +
-    (Math.floor(daysSince / cycleLength) + 1) * cycleLength
-  );
-
-  const nextPeriod = nextDate.toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
-
-  if ($("cycleDayBadge")) {
-    $("cycleDayBadge").textContent = "Cycle day " + cycleDay;
-  }
-
-  if ($("periodInfo")) {
-    $("periodInfo").textContent =
-      `Estimated next period: ${nextPeriod}. This is only a calendar estimate.`;
-  }
-}
-
-/* --------------------------------------------------
-   WELLNESS — HEALTH NOTES
--------------------------------------------------- */
-
-function updateHealth() {
-  const sleep = $("healthSleep")?.value || "";
-  const steps = $("healthSteps")?.value || "";
-
-  save("healthSleep", sleep);
-  save("healthSteps", steps);
-
-  alert("Your health notes have been saved on this device.");
 }
 
 function saveHealth() {
-  updateHealth();
+  const input = $("healthInput");
+  if (!input?.value.trim()) {
+    showToast("Write your health note first ♡");
+    return;
+  }
+
+  const items = getArray("wellness_health");
+  items.unshift({ text: input.value.trim(), date: todayKey() });
+  save("wellness_health", items);
+  input.value = "";
+  renderWellness();
+  showToast("Private note saved on this device ♡");
 }
 
-/* --------------------------------------------------
-   RENDER WELLNESS
--------------------------------------------------- */
+function savePeriodDate() {
+  const input = $("periodDate");
+  if (!input?.value) {
+    showToast("Choose a date first 🌸");
+    return;
+  }
+
+  save("wellness_periodStart", input.value);
+  renderWellness();
+  showToast("Date saved privately on this device ♡");
+}
 
 function renderWellness() {
-  const workouts = load("wellness_workouts");
-  const workoutList = $("workoutList");
+  const mappings = [
+    ["wellness_workouts", "workoutList", "No workouts added yet 🌸"],
+    ["wellness_checkins", "checkinHistory", "Your check-ins will appear here ♡"],
+    ["wellness_habits", "habitList", "Add a gentle daily habit 🌷"],
+    ["wellness_skincare", "skincareList", "Your skincare routine will appear here 🧴"],
+    ["wellness_health", "healthNotes", "Your private notes will appear here ♡"]
+  ];
 
-  if (workoutList) {
-    workoutList.innerHTML = workouts.map((item, index) => `
-      <div class="planner-card">
-        ${escapeHTML(item.text)}
-        ${item.duration ? " — " + escapeHTML(item.duration) + " min" : ""}
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button"
-          onclick="removeWellness('workouts', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
+  mappings.forEach(([key, id, empty]) => {
+    const container = $(id);
+    if (!container) return;
 
-  const checkins = load("wellness_checkins");
-  const checkinList = $("checkinHistory") || $("checkinList");
+    const items = getArray(key);
+    container.innerHTML = items.length
+      ? items.map((item, index) => {
+          const isCheckable = key === "wellness_habits" || key === "wellness_skincare";
+          const text = item.text || item.note || item.mood || "";
 
-  if (checkinList) {
-    checkinList.innerHTML = checkins.map((item, index) => `
-      <div class="planner-card">
-        ${escapeHTML(item.text)}
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button"
-          onclick="removeWellness('checkins', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-
-  const skincare = load("wellness_skincare");
-  const skinList = $("skinList");
-
-  if (skinList) {
-    skinList.innerHTML = skincare.map((item, index) => `
-      <div class="planner-card">
-        ${escapeHTML(item.text)}
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button"
-          onclick="removeWellness('skincare', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-
-  const habits = load("wellness_habits");
-  const habitList = $("habitList");
-
-  if (habitList) {
-    habitList.innerHTML = habits.map((item, index) => `
-      <div class="planner-card">
-        <label>
-          <input type="checkbox" ${item.done ? "checked" : ""}
-            onchange="toggleWellnessHabit(${index}, this.checked)">
-          ${escapeHTML(item.text)}
-        </label>
-        <button type="button"
-          onclick="removeWellness('habits', ${index})">✕</button>
-      </div>
-    `).join("");
-  }
-
-  if ($("checkinNote")) {
-    $("checkinNote").value = load("checkinNote", "");
-  }
-
-  if ($("periodStart")) {
-    $("periodStart").value = load("wellness_period_date", "");
-  }
-
-  if ($("cycleLen")) {
-    $("cycleLen").value = load("wellness_cycle_length", 28);
-  }
-
-  if ($("periodStart")?.value) {
-    updatePeriod();
-  }
-
-  if ($("healthSleep")) {
-    $("healthSleep").value = load("healthSleep", "");
-  }
-
-  if ($("healthSteps")) {
-    $("healthSteps").value = load("healthSteps", "");
-  }
-}
-
-/* --------------------------------------------------
-   WEEK PLANNER
--------------------------------------------------- */
-
-const weekDays = [
-  "Monday", "Tuesday", "Wednesday",
-  "Thursday", "Friday", "Saturday", "Sunday"
-];
-
-function addWeekSlotCard() {
-  const day = prompt(
-    "Which day? Monday, Tuesday, Wednesday, Thursday, Friday, Saturday or Sunday:"
-  );
-
-  if (!day) return;
-
-  const cleanDay = weekDays.find(
-    item => item.toLowerCase() === day.trim().toLowerCase()
-  );
-
-  if (!cleanDay) {
-    return alert("Please enter a valid day of the week.");
-  }
-
-  addWeekTaskForDay(cleanDay);
-}
-
-function addWeekTaskForDay(day) {
-  const task = promptEntry("What would you like to plan for " + day + "?");
-  if (!task) return;
-
-  const time = prompt("What time? (Optional)") || "";
-  const items = load("week_slots");
-
-  items.push({
-    day,
-    task,
-    time,
-    id: Date.now() + Math.random()
+          return `
+            <div class="planner-list-item ${item.done ? "completed" : ""}">
+              ${isCheckable
+                ? `<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ${item.done ? "checked" : ""} onchange="${key === "wellness_habits" ? "toggleHabit" : "toggleSkinStep"}(${index})"><span>${escapeHTML(text)}</span></label>`
+                : `<span>${escapeHTML(text)}${item.date ? `<small style="display:block;color:#a47b8c;">${formatDate(item.date)}</small>` : ""}</span>`
+              }
+            </div>
+          `;
+        }).join("")
+      : emptyMessage(empty);
   });
 
-  save("week_slots", items);
+  const periodInput = $("periodDate");
+  if (periodInput) periodInput.value = load("wellness_periodStart", "");
+}
+
+/* ---------------------------------------------------------
+   13. WEEKLY PLANNER
+--------------------------------------------------------- */
+
+function addWeekTask(day) {
+  const input = $("weekTask_" + day) || $("weekTaskInput");
+  if (!input?.value.trim()) {
+    showToast("Write a task first 🌸");
+    return;
+  }
+
+  const slots = load("week_slots", {});
+  if (!slots[day]) slots[day] = [];
+
+  slots[day].push({
+    id: uid(),
+    text: input.value.trim(),
+    done: false
+  });
+
+  save("week_slots", slots);
+  input.value = "";
+  renderWeek();
+}
+
+function toggleWeekTask(day, index) {
+  const slots = load("week_slots", {});
+  if (!slots[day]?.[index]) return;
+  slots[day][index].done = !slots[day][index].done;
+  save("week_slots", slots);
+  renderWeek();
+}
+
+function deleteWeekTask(day, index) {
+  const slots = load("week_slots", {});
+  if (!slots[day]) return;
+  slots[day].splice(index, 1);
+  save("week_slots", slots);
   renderWeek();
 }
 
 function renderWeek() {
-  const grid = $("weekGrid");
-  if (!grid) return;
+  const slots = load("week_slots", {});
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-  const items = load("week_slots");
+  days.forEach(day => {
+    const container = $("week_" + day) || $("week" + day);
+    if (!container) return;
 
-  grid.innerHTML = weekDays.map(day => {
-    const dayItems = items.filter(item => item.day === day);
-
-    return `
-      <div class="planner-card">
-        <strong>${day}</strong>
-        ${dayItems.map(item => `
-          <div>
-            ${escapeHTML(item.time)}
-            ${escapeHTML(item.task)}
-            <button type="button"
-              onclick="deleteWeekSlot(${JSON.stringify(item.id)})">✕</button>
+    const items = slots[day] || [];
+    container.innerHTML = items.length
+      ? items.map((item, index) => `
+          <div class="planner-list-item ${item.done ? "completed" : ""}">
+            <label style="display:flex;gap:8px;align-items:center;flex:1;">
+              <input type="checkbox" ${item.done ? "checked" : ""}
+                onchange="toggleWeekTask('${day}',${index})">
+              <span>${escapeHTML(item.text)}</span>
+            </label>
+            <button type="button" onclick="deleteWeekTask('${day}',${index})">×</button>
           </div>
-        `).join("")}
-        <button type="button" class="btn-soft"
-          onclick="addWeekTaskForDay('${day}')">+ Add</button>
-      </div>
-    `;
-  }).join("");
+        `).join("")
+      : emptyMessage("A little space for " + day.toLowerCase());
+  });
 }
 
-function deleteWeekSlot(id) {
-  const items = load("week_slots").filter(
-    item => String(item.id) !== String(id)
-  );
+/* ---------------------------------------------------------
+   14. FINANCE & BUDGET
+--------------------------------------------------------- */
 
-  save("week_slots", items);
-  renderWeek();
-}
+function addTransaction() {
+  const label = $("txLabel") || $("txName");
+  const amount = $("txAmount");
+  const type = $("txType");
 
-function renameActiveDaySlot() {
-  const items = load("week_slots");
-  if (!items.length) return alert("There are no weekly tasks yet.");
-
-  const oldTask = prompt("Enter the task name you want to rename:");
-  if (!oldTask) return;
-
-  const item = items.find(entry => entry.task === oldTask);
-  if (!item) return alert("Task not found.");
-
-  const newTask = prompt("Enter the new task name:", item.task);
-  if (!newTask?.trim()) return;
-
-  item.task = newTask.trim();
-  save("week_slots", items);
-  renderWeek();
-}
-
-function deleteActiveDaySlot() {
-  const items = load("week_slots");
-  if (!items.length) return alert("There are no weekly tasks yet.");
-
-  const task = prompt("Enter the exact task name you want to delete:");
-  if (!task) return;
-
-  const index = items.findIndex(item => item.task === task);
-  if (index < 0) return alert("Task not found.");
-
-  items.splice(index, 1);
-  save("week_slots", items);
-  renderWeek();
-}
-
-/* --------------------------------------------------
-   BUDGET — TRANSACTIONS
--------------------------------------------------- */
-
-function openTxModal(type) {
-  window.transactionType = type || "expense";
-
-  if ($("txModal")) {
-    $("txModal").classList.add("open");
-  }
-}
-
-function closeTxModal() {
-  if ($("txModal")) {
-    $("txModal").classList.remove("open");
-  }
-}
-
-function saveTx() {
-  const label = $("txLabel")?.value.trim() ||
-    $("txName")?.value.trim();
-
-  const amount = Number($("txAmount")?.value);
-
-  if (!label) return alert("Please enter a description.");
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return alert("Please enter an amount greater than zero.");
+  if (!label?.value.trim() || !amount?.value || Number(amount.value) <= 0) {
+    showToast("Enter a description and a valid amount 💗");
+    return;
   }
 
-  const type = window.transactionType ||
-    $("txType")?.value ||
-    "expense";
-
-  const transactions = load("transactions");
-
-  transactions.push({
-    label,
-    amount,
-    type,
-    date: todayKey()
+  const transactions = getArray("transactions");
+  transactions.unshift({
+    id: uid(),
+    label: label.value.trim(),
+    amount: Number(amount.value),
+    type: type?.value || "expense",
+    date: $("txDate")?.value || todayKey()
   });
 
   save("transactions", transactions);
+  label.value = "";
+  amount.value = "";
+  if ($("txDate")) $("txDate").value = "";
 
-  if ($("txLabel")) $("txLabel").value = "";
-  if ($("txName")) $("txName").value = "";
-  if ($("txAmount")) $("txAmount").value = "";
-
-  closeTxModal();
+  closeTransactionModal();
   renderBudget();
-}
-
-function addTransaction() {
-  const selectedType = $("txType")?.value;
-  if (selectedType) window.transactionType = selectedType;
-  saveTx();
+  showToast("Transaction saved ♡");
 }
 
 function deleteTransaction(index) {
-  const transactions = load("transactions");
-  transactions.splice(index, 1);
-  save("transactions", transactions);
+  const items = getArray("transactions");
+  items.splice(index, 1);
+  save("transactions", items);
   renderBudget();
 }
 
-function setMonthlyBudget() {
-  const current = load("monthlyBudget", 0);
-  const amount = prompt(
-    "Enter your monthly budget amount in pounds:",
-    current || ""
-  );
+function openTransactionModal() {
+  const modal = $("txModal");
+  if (modal) {
+    modal.hidden = false;
+    modal.style.display = "flex";
+  }
+}
 
-  if (amount === null) return;
+function closeTransactionModal() {
+  const modal = $("txModal");
+  if (modal) {
+    modal.hidden = true;
+    modal.style.display = "none";
+  }
+}
 
-  const number = Number(amount);
+function saveMonthlyBudget() {
+  const input = $("monthlyBudgetInput") || $("budgetInput");
+  const amount = Number(input?.value);
 
-  if (!Number.isFinite(number) || number < 0) {
-    return alert("Please enter a valid budget amount.");
+  if (!Number.isFinite(amount) || amount < 0) {
+    showToast("Enter a valid budget amount 💗");
+    return;
   }
 
-  save("monthlyBudget", number);
+  save("monthlyBudget", amount);
+  renderBudget();
+  showToast("Monthly budget saved ♡");
+}
+
+function addSavingsGoal() {
+  const name = $("savingsName");
+  const amount = $("savingsAmount");
+
+  if (!name?.value.trim() || Number(amount?.value) <= 0) {
+    showToast("Add a savings goal and target amount 🎀");
+    return;
+  }
+
+  const items = getArray("savingsGoals");
+  items.push({
+    id: uid(),
+    name: name.value.trim(),
+    target: Number(amount.value),
+    saved: 0
+  });
+
+  save("savingsGoals", items);
+  name.value = "";
+  amount.value = "";
   renderBudget();
 }
 
-function renderBudget() {
-  const transactions = load("transactions");
+function updateSavings(index) {
+  const input = $("savingsAdd_" + index);
+  const amount = Number(input?.value);
 
-  const income = transactions
-    .filter(item => item.type === "income")
-    .reduce((sum, item) => sum + Number(item.amount), 0);
-
-  const expenses = transactions
-    .filter(item => item.type !== "income")
-    .reduce((sum, item) => sum + Number(item.amount), 0);
-
-  const balance = income - expenses;
-  const budget = Number(load("monthlyBudget", 0));
-  const remaining = budget - expenses;
-
-  const percentage = budget > 0
-    ? Math.min(100, Math.max(0, expenses / budget * 100))
-    : 0;
-
-  if ($("totalBalance")) {
-    $("totalBalance").textContent = "£" + balance.toFixed(2);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showToast("Enter an amount to add");
+    return;
   }
 
-  if ($("budgetPct")) {
-    $("budgetPct").textContent = Math.round(percentage) + "%";
-  }
+  const items = getArray("savingsGoals");
+  if (!items[index]) return;
 
-  if ($("budgetLeft")) {
-    $("budgetLeft").textContent = budget > 0
-      ? "£" + remaining.toFixed(2) + " left"
-      : "Set a monthly budget to track spending";
-  }
-
-  const donut = $("budgetDonut");
-
-  if (donut) {
-    donut.style.background =
-      `conic-gradient(#e99ab8 ${percentage}%, #f5e3eb ${percentage}% 100%)`;
-  }
-
-  const list = $("txList");
-
-  if (list) {
-    list.innerHTML = transactions.map((item, index) => `
-      <div class="planner-card">
-        <strong>${escapeHTML(item.label)}</strong>
-        <span>${item.type === "income" ? "+" : "−"}£${Number(item.amount).toFixed(2)}</span>
-        <small>${escapeHTML(item.date)}</small>
-        <button type="button"
-          onclick="deleteTransaction(${index})">✕</button>
-      </div>
-    `).join("");
-  }
+  items[index].saved = Math.max(0, Number(items[index].saved) + amount);
+  save("savingsGoals", items);
+  renderBudget();
+  showToast("Every little bit adds up ✨");
 }
 
-/* --------------------------------------------------
-   BUDGET — CSV IMPORT
--------------------------------------------------- */
+function deleteSavingsGoal(index) {
+  const items = getArray("savingsGoals");
+  items.splice(index, 1);
+  save("savingsGoals", items);
+  renderBudget();
+}
 
-function parseCSVLine(line) {
-  const result = [];
-  let value = "";
-  let insideQuotes = false;
+function addBill() {
+  const name = $("billName");
+  const amount = $("billAmount");
+  const date = $("billDate");
 
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-
-    if (char === '"' && line[i + 1] === '"' && insideQuotes) {
-      value += '"';
-      i++;
-    } else if (char === '"') {
-      insideQuotes = !insideQuotes;
-    } else if (char === "," && !insideQuotes) {
-      result.push(value.trim());
-      value = "";
-    } else {
-      value += char;
-    }
+  if (!name?.value.trim() || Number(amount?.value) <= 0) {
+    showToast("Add a bill name and amount");
+    return;
   }
 
-  result.push(value.trim());
-  return result;
+  const bills = getArray("financeBills");
+  bills.push({
+    id: uid(),
+    name: name.value.trim(),
+    amount: Number(amount.value),
+    date: date?.value || todayKey(),
+    paid: false
+  });
+
+  save("financeBills", bills);
+  name.value = "";
+  amount.value = "";
+  if (date) date.value = "";
+  renderBudget();
+}
+
+function toggleBill(index) {
+  const bills = getArray("financeBills");
+  if (!bills[index]) return;
+  bills[index].paid = !bills[index].paid;
+  save("financeBills", bills);
+  renderBudget();
+}
+
+function deleteBill(index) {
+  const bills = getArray("financeBills");
+  bills.splice(index, 1);
+  save("financeBills", bills);
+  renderBudget();
 }
 
 function importBankCSV(event) {
-  const file = event?.target?.files?.[0];
+  const file = event.target.files?.[0];
   if (!file) return;
 
   const reader = new FileReader();
 
   reader.onload = () => {
-    try {
-      const lines = String(reader.result)
-        .split(/\r?\n/)
-        .filter(line => line.trim());
-
-      if (lines.length < 2) {
-        alert("The CSV file appears to be empty.");
-        return;
-      }
-
-      const headers = parseCSVLine(lines[0])
-        .map(header => header.toLowerCase());
-
-      const amountIndex = headers.findIndex(header =>
-        /amount|value|paid|debit|credit/.test(header)
-      );
-
-      const descriptionIndex = headers.findIndex(header =>
-        /description|details|merchant|name|reference/.test(header)
-      );
-
-      const dateIndex = headers.findIndex(header =>
-        /date|time/.test(header)
-      );
-
-      const debitIndex = headers.findIndex(header =>
-        /^debit$|debit amount/.test(header)
-      );
-
-      const creditIndex = headers.findIndex(header =>
-        /^credit$|credit amount/.test(header)
-      );
-
-      if (amountIndex < 0 && debitIndex < 0 && creditIndex < 0) {
-        alert("I couldn't find an amount, debit or credit column in this CSV.");
-        return;
-      }
-
-      const transactions = load("transactions");
-      let imported = 0;
-
-      lines.slice(1).forEach(line => {
-        const columns = parseCSVLine(line);
-
-        let amount;
-        let type;
-
-        if (debitIndex >= 0 || creditIndex >= 0) {
-          const debit = Number((columns[debitIndex] || "").replace(/[£$,]/g, ""));
-          const credit = Number((columns[creditIndex] || "").replace(/[£$,]/g, ""));
-
-          if (Number.isFinite(credit) && credit > 0) {
-            amount = credit;
-            type = "income";
-          } else if (Number.isFinite(debit) && debit > 0) {
-            amount = debit;
-            type = "expense";
-          } else {
-            return;
-          }
-        } else {
-          const rawAmount = (columns[amountIndex] || "")
-            .replace(/[£$,]/g, "")
-            .trim();
-
-          const parsedAmount = Number(rawAmount);
-          if (!Number.isFinite(parsedAmount) || parsedAmount === 0) return;
-
-          amount = Math.abs(parsedAmount);
-          type = parsedAmount > 0 ? "income" : "expense";
-        }
-
-        const label = descriptionIndex >= 0
-          ? columns[descriptionIndex] || "Imported transaction"
-          : "Imported transaction";
-
-        const date = dateIndex >= 0 && columns[dateIndex]
-          ? columns[dateIndex]
-          : todayKey();
-
-        transactions.push({ label, amount, type, date });
-        imported++;
-      });
-
-      save("transactions", transactions);
-      renderBudget();
-
-      alert(
-        imported +
-        " transactions imported. Please check the amounts and income/expense categories."
-      );
-    } catch {
-      alert("Sorry, that CSV file could not be read.");
+    const lines = String(reader.result).split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) {
+      showToast("This CSV file looks empty.");
+      return;
     }
 
-    if (event?.target) event.target.value = "";
+    const transactions = getArray("transactions");
+
+    lines.slice(1).forEach(line => {
+      const columns = line.split(",").map(value => value.trim().replace(/^"|"$/g, ""));
+      if (columns.length < 2) return;
+
+      const label = columns[0];
+      const amount = Number(columns[1].replace(/[£$,]/g, ""));
+      if (!label || !Number.isFinite(amount)) return;
+
+      transactions.push({
+        id: uid(),
+        label,
+        amount: Math.abs(amount),
+        type: amount < 0 ? "expense" : "income",
+        date: columns[2] || todayKey()
+      });
+    });
+
+    save("transactions", transactions);
+    renderBudget();
+    showToast("CSV import complete ♡");
+    event.target.value = "";
   };
 
+  reader.onerror = () => showToast("Couldn't read that CSV file.");
   reader.readAsText(file);
 }
 
-/* --------------------------------------------------
-   SYNC — PLANNER NAME
--------------------------------------------------- */
+function renderBudget() {
+  const transactions = getArray("transactions");
+  const budget = getNumber("monthlyBudget", 0);
 
-function updatePlannerName(value) {
-  const name = String(value || "");
-  save("plannerName", name);
+  const income = transactions
+    .filter(item => item.type === "income")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-  if ($("bannerNameInput") && $("bannerNameInput").value !== name) {
-    $("bannerNameInput").value = name;
+  const expenses = transactions
+    .filter(item => item.type !== "income")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  const currency = load("currencySymbol", "£");
+  const formatMoney = amount => currency + Number(amount).toFixed(2);
+
+  if ($("budgetIncome")) $("budgetIncome").textContent = formatMoney(income);
+  if ($("budgetExpenses")) $("budgetExpenses").textContent = formatMoney(expenses);
+  if ($("budgetRemaining")) $("budgetRemaining").textContent = formatMoney(budget - expenses);
+  if ($("monthlyBudgetDisplay")) $("monthlyBudgetDisplay").textContent = formatMoney(budget);
+
+  const transactionList = $("transactionList");
+  if (transactionList) {
+    transactionList.innerHTML = transactions.length
+      ? transactions.map((item, index) => `
+          <div class="planner-list-item">
+            <span>
+              <strong>${escapeHTML(item.label)}</strong>
+              <small style="display:block;">${formatDate(item.date)}</small>
+            </span>
+            <span>${item.type === "income" ? "+" : "-"}${formatMoney(item.amount)}</span>
+            <button type="button" onclick="deleteTransaction(${index})">×</button>
+          </div>
+        `).join("")
+      : emptyMessage("Your spending will appear here 💗");
   }
 
-  if ($("customAppName") && $("customAppName").value !== name) {
-    $("customAppName").value = name;
+  const savingsContainer = $("savingsGoals");
+  if (savingsContainer) {
+    const items = getArray("savingsGoals");
+    savingsContainer.innerHTML = items.length
+      ? items.map((item, index) => {
+          const percent = Math.min(100, item.saved / item.target * 100);
+          return `
+            <div class="mini-card" style="margin:10px 0;">
+              <div style="display:flex;justify-content:space-between;gap:8px;">
+                <strong>${escapeHTML(item.name)}</strong>
+                <button type="button" onclick="deleteSavingsGoal(${index})">×</button>
+              </div>
+              <p>${formatMoney(item.saved)} of ${formatMoney(item.target)}</p>
+              <div style="height:8px;background:#f4e1e9;border-radius:20px;overflow:hidden;">
+                <div style="height:100%;width:${percent}%;background:#d99bb6;"></div>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <input id="savingsAdd_${index}" type="number" min="0.01" step="0.01" placeholder="Amount to save">
+                <button type="button" onclick="updateSavings(${index})">Add</button>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : emptyMessage("Your savings dreams will appear here 🎀");
   }
 
-  document.title = name.trim()
-    ? name.trim() + " 🌸"
-    : "Productive 🌸";
+  const billsContainer = $("financeBills");
+  if (billsContainer) {
+    const bills = getArray("financeBills");
+    billsContainer.innerHTML = bills.length
+      ? bills.map((bill, index) => `
+          <div class="planner-list-item">
+            <label style="display:flex;align-items:center;gap:8px;flex:1;">
+              <input type="checkbox" ${bill.paid ? "checked" : ""}
+                onchange="toggleBill(${index})">
+              <span>
+                ${escapeHTML(bill.name)}
+                <small style="display:block;">${formatDate(bill.date)} · ${formatMoney(bill.amount)}</small>
+              </span>
+            </label>
+            <button type="button" onclick="deleteBill(${index})">×</button>
+          </div>
+        `).join("")
+      : emptyMessage("No bills added yet 🌸");
+  }
 }
 
-function saveBannerName() {
-  updatePlannerName(
-    $("bannerNameInput")?.value ||
-    $("customAppName")?.value ||
-    ""
-  );
-}
+/* ---------------------------------------------------------
+   15. JOURNAL & PERSONAL GROWTH
+--------------------------------------------------------- */
 
-function loadPlannerName() {
-  const name = load("plannerName", "");
-
-  if ($("bannerNameInput")) $("bannerNameInput").value = name;
-  if ($("customAppName")) $("customAppName").value = name;
-
-  document.title = name.trim()
-    ? name.trim() + " 🌸"
-    : "Productive 🌸";
-}
-
-/* --------------------------------------------------
-   SYNC — WALLPAPER
--------------------------------------------------- */
-
-function uploadGalleryBackdrop(event) {
-  const file = event?.target?.files?.[0];
-  if (!file) return;
-
-  if (!file.type.startsWith("image/")) {
-    alert("Please choose an image file.");
-    event.target.value = "";
+function addJournalEntry() {
+  const input = $("journalEntry");
+  if (!input?.value.trim()) {
+    showToast("Write a little something first ♡");
     return;
   }
 
-  if (file.size > 2 * 1024 * 1024) {
-    alert("Please choose an image smaller than 2 MB.");
-    event.target.value = "";
+  const entries = getArray("journalEntries");
+  entries.unshift({
+    id: uid(),
+    text: input.value.trim(),
+    date: todayKey()
+  });
+
+  save("journalEntries", entries);
+  input.value = "";
+  renderJournal();
+  showToast("Your thoughts have been saved 🌷");
+}
+
+function deleteJournalEntry(index) {
+  const entries = getArray("journalEntries");
+  entries.splice(index, 1);
+  save("journalEntries", entries);
+  renderJournal();
+}
+
+function addJournalGratitude() {
+  const input = $("journalGratitude");
+  if (!input?.value.trim()) {
+    showToast("Add something you're grateful for ♡");
     return;
   }
 
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    const saved = save("wallpaper", reader.result);
-
-    if (saved) applyWallpaper();
-    event.target.value = "";
-  };
-
-  reader.readAsDataURL(file);
+  const items = getArray("journalGratitude");
+  items.unshift({ text: input.value.trim(), date: todayKey() });
+  save("journalGratitude", items);
+  input.value = "";
+  renderJournal();
 }
 
-function applyWallpaper() {
-  const image = load("wallpaper", "");
-  const target = $("customWallpaper");
+function addMonthlyReflection() {
+  const input = $("reflectionInput");
+  if (!input?.value.trim()) {
+    showToast("Write your reflection first 🌸");
+    return;
+  }
 
-  if (target) {
-    target.style.backgroundImage = image
-      ? `url("${image}")`
-      : "";
+  const items = getArray("monthlyReflections");
+  items.unshift({
+    text: input.value.trim(),
+    month: new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+    date: todayKey()
+  });
 
-    target.style.backgroundSize = "cover";
-    target.style.backgroundPosition = "center";
-    target.style.backgroundRepeat = "no-repeat";
+  save("monthlyReflections", items);
+  input.value = "";
+  renderJournal();
+}
+
+function renderJournal() {
+  const entries = $("journalEntries");
+  if (entries) {
+    const items = getArray("journalEntries");
+    entries.innerHTML = items.length
+      ? items.map((item, index) => `
+          <article class="mini-card" style="margin:10px 0;">
+            <small>${formatDate(item.date)}</small>
+            <p style="white-space:pre-wrap;">${escapeHTML(item.text)}</p>
+            <button type="button" onclick="deleteJournalEntry(${index})">Delete</button>
+          </article>
+        `).join("")
+      : emptyMessage("Your journal pages are waiting for you ♡");
+  }
+
+  const gratitude = $("gratitudeMemories");
+  if (gratitude) {
+    const items = getArray("journalGratitude");
+    gratitude.innerHTML = items.length
+      ? items.map(item => `
+          <div class="planner-list-item">
+            <span>♡ ${escapeHTML(item.text)}</span>
+            <small>${formatDate(item.date)}</small>
+          </div>
+        `).join("")
+      : emptyMessage("Little things worth remembering 🌷");
+  }
+
+  const reflections = $("monthlyReflections");
+  if (reflections) {
+    const items = getArray("monthlyReflections");
+    reflections.innerHTML = items.length
+      ? items.map(item => `
+          <article class="mini-card" style="margin:10px 0;">
+            <strong>${escapeHTML(item.month)}</strong>
+            <p>${escapeHTML(item.text)}</p>
+          </article>
+        `).join("")
+      : emptyMessage("Your monthly reflections will appear here ✨");
   }
 }
 
-function resetBackdrop() {
-  localStorage.removeItem("productive_wallpaper");
+/* ---------------------------------------------------------
+   16. LIFESTYLE & HOME
+--------------------------------------------------------- */
 
-  const target = $("customWallpaper");
-  if (target) target.style.backgroundImage = "";
+function addHomeRoutine() {
+  const input = $("routineInput");
+  if (!input?.value.trim()) {
+    showToast("Add a home routine first 🏡");
+    return;
+  }
+
+  const items = getArray("homeRoutines");
+  items.push({ id: uid(), text: input.value.trim(), done: false });
+  save("homeRoutines", items);
+  input.value = "";
+  renderLifestyle();
 }
 
-/* --------------------------------------------------
-   SYNC — THEME
--------------------------------------------------- */
+function toggleHomeRoutine(index) {
+  const items = getArray("homeRoutines");
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  save("homeRoutines", items);
+  renderLifestyle();
+}
+
+function addShoppingItem() {
+  const input = $("shoppingInput");
+  if (!input?.value.trim()) {
+    showToast("Add something to your shopping list 🛍️");
+    return;
+  }
+
+  const items = getArray("shoppingList");
+  items.push({ id: uid(), text: input.value.trim(), done: false });
+  save("shoppingList", items);
+  input.value = "";
+  renderLifestyle();
+}
+
+function toggleShoppingItem(index) {
+  const items = getArray("shoppingList");
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  save("shoppingList", items);
+  renderLifestyle();
+}
+
+function addBucketItem() {
+  const input = $("bucketInput");
+  if (!input?.value.trim()) {
+    showToast("Add a dream to your bucket list ✨");
+    return;
+  }
+
+  const items = getArray("bucketList");
+  items.push({ id: uid(), text: input.value.trim(), done: false });
+  save("bucketList", items);
+  input.value = "";
+  renderLifestyle();
+}
+
+function toggleBucketItem(index) {
+  const items = getArray("bucketList");
+  if (!items[index]) return;
+  items[index].done = !items[index].done;
+  save("bucketList", items);
+  renderLifestyle();
+}
+
+function addVisionItem() {
+  const input = $("visionInput");
+  if (!input?.value.trim()) {
+    showToast("Add a little vision or dream ♡");
+    return;
+  }
+
+  const items = getArray("visionBoard");
+  items.push({ id: uid(), text: input.value.trim() });
+  save("visionBoard", items);
+  input.value = "";
+  renderLifestyle();
+}
+
+function deleteVisionItem(index) {
+  const items = getArray("visionBoard");
+  items.splice(index, 1);
+  save("visionBoard", items);
+  renderLifestyle();
+}
+
+function renderLifestyle() {
+  const mappings = [
+    ["homeRoutines", "homeRoutines", "No home routines yet 🏡", "toggleHomeRoutine"],
+    ["shoppingList", "shoppingList", "Your shopping list is empty 🛍️", "toggleShoppingItem"],
+    ["bucketList", "bucketList", "Dream a little bigger ✨", "toggleBucketItem"]
+  ];
+
+  mappings.forEach(([key, id, empty, toggle]) => {
+    const container = $(id);
+    if (!container) return;
+
+    const items = getArray(key);
+    container.innerHTML = items.length
+      ? items.map((item, index) => `
+          <div class="planner-list-item ${item.done ? "completed" : ""}">
+            <label style="display:flex;gap:8px;align-items:center;flex:1;">
+              <input type="checkbox" ${item.done ? "checked" : ""}
+                onchange="${toggle}(${index})">
+              <span>${escapeHTML(item.text)}</span>
+            </label>
+          </div>
+        `).join("")
+      : emptyMessage(empty);
+  });
+
+  const vision = $("visionBoard");
+  if (vision) {
+    const items = getArray("visionBoard");
+    vision.innerHTML = items.length
+      ? items.map((item, index) => `
+          <div class="mini-card" style="margin:8px 0;">
+            <span>♡ ${escapeHTML(item.text)}</span>
+            <button type="button" onclick="deleteVisionItem(${index})">×</button>
+          </div>
+        `).join("")
+      : emptyMessage("Your dreams and inspirations will live here 🎀");
+  }
+}
+
+/* ---------------------------------------------------------
+   17. SETTINGS, THEMES & WALLPAPER
+--------------------------------------------------------- */
 
 function setTheme(theme) {
-  if (!["pink", "matcha", "lavender"].includes(theme)) return;
+  const allowed = ["pink", "matcha", "lavender"];
+  if (!allowed.includes(theme)) return;
 
   document.documentElement.dataset.theme = theme;
-
-  if (document.body) {
-    document.body.dataset.theme = theme;
-  }
-
+  document.body.dataset.theme = theme;
   save("theme", theme);
+  showToast("Your planner has a fresh look ♡");
 }
 
 function loadTheme() {
-  setTheme(load("theme", "pink"));
+  const theme = load("theme", "pink");
+  const allowed = ["pink", "matcha", "lavender"];
+  const selected = allowed.includes(theme) ? theme : "pink";
+
+  document.documentElement.dataset.theme = selected;
+  document.body.dataset.theme = selected;
 }
 
-/* --------------------------------------------------
-   SYNC — CUSTOM APP LINKS
--------------------------------------------------- */
+function setWallpaper(value) {
+  save("wallpaper", value);
+  applyWallpaper();
+}
 
-function addCustomAppLink() {
-  const name = $("customAppTitle")?.value.trim();
-  let url = $("customAppUrl")?.value.trim();
+function applyWallpaper() {
+  const wallpaper = load("wallpaper", "");
+  const target = document.body;
 
-  if (!name || !url) {
-    return alert("Please enter an app name and website address.");
+  if (!wallpaper) {
+    target.style.backgroundImage = "";
+    return;
   }
 
-  if (!/^https?:\/\//i.test(url)) {
-    url = "https://" + url;
+  if (wallpaper.startsWith("#") || wallpaper.startsWith("rgb")) {
+    target.style.backgroundColor = wallpaper;
+    target.style.backgroundImage = "";
+  } else if (/^https:\/\/.+/i.test(wallpaper)) {
+    target.style.backgroundImage = `url("${wallpaper.replace(/["\\]/g, "")}")`;
+    target.style.backgroundSize = "cover";
+    target.style.backgroundAttachment = "fixed";
+  }
+}
+
+function updatePlannerName(value) {
+  save("plannerName", value);
+  const display = $("plannerNameDisplay");
+  if (display) display.textContent = value || "Productive";
+}
+
+function saveBannerName() {
+  const input = $("bannerNameInput");
+  if (!input) return;
+  updatePlannerName(input.value);
+  showToast("Your planner name is saved ♡");
+}
+
+function loadPlannerName() {
+  const name = load("plannerName", "Productive");
+  const display = $("plannerNameDisplay");
+  const input = $("bannerNameInput");
+
+  if (display) display.textContent = name;
+  if (input) input.value = name;
+}
+
+/* ---------------------------------------------------------
+   18. CUSTOM LINKS & CUSTOM SECTIONS
+--------------------------------------------------------- */
+
+function addCustomLink() {
+  const name = $("customAppName");
+  const url = $("customAppUrl");
+
+  if (!name?.value.trim() || !url?.value.trim()) {
+    showToast("Add both a name and a link ♡");
+    return;
   }
 
+  let safeUrl;
   try {
-    const parsed = new URL(url);
-
-    if (!["http:", "https:"].includes(parsed.protocol)) {
-      return alert("Please enter a valid website address.");
-    }
-
-    const links = load("customLinks");
-    links.push({ name, url: parsed.href });
-    save("customLinks", links);
-
-    if ($("customAppTitle")) $("customAppTitle").value = "";
-    if ($("customAppUrl")) $("customAppUrl").value = "";
-
-    renderCustomLinks();
+    safeUrl = new URL(url.value.trim());
   } catch {
-    alert("That website address doesn't look valid.");
+    showToast("Please enter a valid website link.");
+    return;
   }
+
+  if (!["http:", "https:"].includes(safeUrl.protocol)) {
+    showToast("Only web links are supported.");
+    return;
+  }
+
+  const links = getArray("customLinks");
+  links.push({ name: name.value.trim(), url: safeUrl.href });
+  save("customLinks", links);
+
+  name.value = "";
+  url.value = "";
+  renderCustomLinks();
 }
 
-function renderCustomLinks() {
-  const el = $("activeAppActions");
-  if (!el) return;
-
-  const links = load("customLinks");
-
-  el.innerHTML = links.map((item, index) => `
-    <div class="planner-card">
-      <a href="${escapeHTML(item.url)}"
-        target="_blank" rel="noopener noreferrer">
-        ${escapeHTML(item.name)}
-      </a>
-      <button type="button"
-        onclick="removeCustomLink(${index})">✕</button>
-    </div>
-  `).join("");
-}
-
-function removeCustomLink(index) {
-  const links = load("customLinks");
+function deleteCustomLink(index) {
+  const links = getArray("customLinks");
   links.splice(index, 1);
   save("customLinks", links);
   renderCustomLinks();
 }
 
-/* --------------------------------------------------
-   SYNC — CUSTOM SECTIONS
--------------------------------------------------- */
+function renderCustomLinks() {
+  const container = $("customLinksList");
+  if (!container) return;
 
-function createCustomSection() {
-  const input = $("newSecTitle");
-  const title = input?.value.trim();
+  const links = getArray("customLinks");
+  container.innerHTML = links.length
+    ? links.map((link, index) => `
+        <div class="planner-list-item">
+          <a href="${escapeHTML(link.url)}" target="_blank" rel="noopener noreferrer">
+            ${escapeHTML(link.name)}
+          </a>
+          <button type="button" onclick="deleteCustomLink(${index})">×</button>
+        </div>
+      `).join("")
+    : emptyMessage("Your favourite links will appear here ♡");
+}
 
-  if (!title) {
-    return alert("Please enter a card title.");
+function addCustomSection() {
+  const name = $("customSectionName");
+  const content = $("customSectionContent");
+
+  if (!name?.value.trim()) {
+    showToast("Give your section a name 🌸");
+    return;
   }
 
-  const sections = load("customSections");
-
+  const sections = getArray("customSections");
   sections.push({
-    title,
-    text: "",
-    id: Date.now()
+    id: uid(),
+    name: name.value.trim(),
+    content: content?.value.trim() || ""
   });
 
   save("customSections", sections);
-
-  input.value = "";
+  name.value = "";
+  if (content) content.value = "";
   renderCustomSections();
 }
 
-function renderCustomSections() {
-  const el = $("customUserSections") || $("customSections");
-  if (!el) return;
-
-  const sections = load("customSections");
-
-  el.innerHTML = sections.map((section, index) => `
-    <div class="planner-card">
-      <strong>${escapeHTML(section.title)}</strong>
-      <p>${escapeHTML(section.text || "Add your own notes here.")}</p>
-      <button type="button"
-        onclick="editCustomSection(${index})">Edit</button>
-      <button type="button"
-        onclick="removeCustomSection(${index})">✕</button>
-    </div>
-  `).join("");
-}
-
-function editCustomSection(index) {
-  const sections = load("customSections");
-  if (!sections[index]) return;
-
-  const text = prompt(
-    "Write your notes:",
-    sections[index].text || ""
-  );
-
-  if (text === null) return;
-
-  sections[index].text = text;
-  save("customSections", sections);
-  renderCustomSections();
-}
-
-function removeCustomSection(index) {
-  const sections = load("customSections");
+function deleteCustomSection(index) {
+  const sections = getArray("customSections");
   sections.splice(index, 1);
   save("customSections", sections);
   renderCustomSections();
 }
 
-/* --------------------------------------------------
-   BACKUP AND RESTORE
--------------------------------------------------- */
+function renderCustomSections() {
+  const container = $("customSectionsList");
+  if (!container) return;
+
+  const sections = getArray("customSections");
+  container.innerHTML = sections.length
+    ? sections.map((section, index) => `
+        <article class="mini-card" style="margin:10px 0;">
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <strong>${escapeHTML(section.name)}</strong>
+            <button type="button" onclick="deleteCustomSection(${index})">×</button>
+          </div>
+          <p style="white-space:pre-wrap;">${escapeHTML(section.content)}</p>
+        </article>
+      `).join("")
+    : emptyMessage("Create your own little planner sections ♡");
+}
+
+/* ---------------------------------------------------------
+   19. BACKUP & RESTORE
+--------------------------------------------------------- */
 
 function downloadBackup() {
   const data = {};
 
-  Object.keys(localStorage)
-    .filter(key => key.startsWith("productive_"))
-    .forEach(key => {
+  Object.keys(localStorage).forEach(key => {
+    if (key.startsWith(STORAGE_PREFIX)) {
       data[key] = localStorage.getItem(key);
-    });
+    }
+  });
 
-  const blob = new Blob(
-    [JSON.stringify(data, null, 2)],
-    { type: "application/json" }
-  );
+  const backup = {
+    app: "Productive",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    data
+  };
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json"
+  });
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   link.href = url;
-  link.download = "productive-backup.json";
+  link.download = "productive-backup-" + todayKey() + ".json";
   document.body.appendChild(link);
   link.click();
   link.remove();
+  URL.revokeObjectURL(url);
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Your backup is ready ♡");
 }
 
 function importBackup(event) {
-  const file = event?.target?.files?.[0];
+  const file = event.target.files?.[0];
   if (!file) return;
 
   const reader = new FileReader();
 
   reader.onload = () => {
     try {
-      const data = JSON.parse(reader.result);
+      const backup = JSON.parse(reader.result);
+      const data = backup.data || backup;
 
       if (!data || typeof data !== "object" || Array.isArray(data)) {
-        throw new Error("Invalid backup file.");
+        throw new Error("Invalid backup");
       }
 
-      const entries = Object.entries(data);
+      let imported = 0;
 
-      if (!entries.length) {
-        throw new Error("The backup is empty.");
-      }
+      Object.entries(data).forEach(([key, value]) => {
+        if (!key.startsWith(STORAGE_PREFIX)) return;
 
-      // Validate the complete backup before changing any saved data.
-      entries.forEach(([key, value]) => {
-        if (!key.startsWith("productive_")) {
-          throw new Error("Unexpected backup entry.");
+        if (typeof value === "string") {
+          localStorage.setItem(key, value);
+          imported++;
+        } else {
+          localStorage.setItem(key, JSON.stringify(value));
+          imported++;
         }
-
-        if (typeof value !== "string") {
-          throw new Error("Invalid backup entry.");
-        }
-
-        JSON.parse(value);
       });
 
-      entries.forEach(([key, value]) => {
-        localStorage.setItem(key, value);
-      });
+      renderEverything();
+      loadTheme();
+      loadPlannerName();
 
-      alert("Backup restored. Your planner will reload.");
-      location.reload();
-    } catch {
-      alert("That backup file could not be read. Your existing planner data has not been intentionally cleared.");
+      showToast(imported + " saved items restored ♡");
+    } catch (error) {
+      showToast("That backup file couldn't be read.");
     }
 
-    if (event?.target) event.target.value = "";
+    event.target.value = "";
   };
 
+  reader.onerror = () => showToast("Couldn't read that backup file.");
   reader.readAsText(file);
 }
 
-/* --------------------------------------------------
-   MODAL
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   20. QIBLA DIRECTION
+--------------------------------------------------------- */
 
-function closeModal() {
-  if ($("dayModal")) {
-    $("dayModal").classList.remove("open");
+function findQibla() {
+  const output = $("qiblaResult") || $("qiblaDirection");
+
+  if (!navigator.geolocation) {
+    if (output) output.textContent = "Location is not available in this browser.";
+    return;
   }
+
+  if (output) output.textContent = "Finding your direction…";
+
+  navigator.geolocation.getCurrentPosition(position => {
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+
+    const kaabaLat = 21.4225 * Math.PI / 180;
+    const kaabaLon = 39.8262 * Math.PI / 180;
+    const userLat = latitude * Math.PI / 180;
+    const userLon = longitude * Math.PI / 180;
+
+    const difference = kaabaLon - userLon;
+
+    const y = Math.sin(difference);
+    const x = Math.cos(userLat) * Math.tan(kaabaLat) -
+      Math.sin(userLat) * Math.cos(difference);
+
+    const bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+
+    if (output) {
+      output.textContent = `Qibla direction: ${Math.round(bearing)}° from true north.`;
+    }
+  }, () => {
+    if (output) output.textContent = "Location permission was not granted. Please allow location access to calculate Qibla.";
+  }, {
+    enableHighAccuracy: true,
+    timeout: 10000
+  });
 }
 
-/* --------------------------------------------------
-   OPTIONAL YEARLY GOALS
--------------------------------------------------- */
-
-function renderYearlyGoals() {
-  const el = $("yearlyGoalsList");
-  if (!el) return;
-
-  const goals = load("yearlyGoals");
-
-  el.innerHTML = goals.map((goal, index) => `
-    <div class="planner-card">
-      <label>
-        <input type="checkbox" ${goal.done ? "checked" : ""}
-          onchange="toggleYearlyGoal(${index}, this.checked)">
-        ${escapeHTML(goal.text)}
-      </label>
-      <button type="button"
-        onclick="removeYearlyGoal(${index})">✕</button>
-    </div>
-  `).join("");
-}
+/* ---------------------------------------------------------
+   21. YEARLY GOALS
+--------------------------------------------------------- */
 
 function addYearlyGoal() {
-  const text = promptEntry("What is one of your yearly goals?");
-  if (!text) return;
+  const input = $("yearlyGoalInput");
+  if (!input?.value.trim()) {
+    showToast("Write a yearly goal first ✨");
+    return;
+  }
 
-  const goals = load("yearlyGoals");
-  goals.push({ text, done: false });
+  const goals = getArray("yearlyGoals");
+  goals.push({ id: uid(), text: input.value.trim(), done: false });
   save("yearlyGoals", goals);
+  input.value = "";
   renderYearlyGoals();
 }
 
-function toggleYearlyGoal(index, done) {
-  const goals = load("yearlyGoals");
+function toggleYearlyGoal(index) {
+  const goals = getArray("yearlyGoals");
   if (!goals[index]) return;
-
-  goals[index].done = done;
+  goals[index].done = !goals[index].done;
   save("yearlyGoals", goals);
   renderYearlyGoals();
 }
 
-function removeYearlyGoal(index) {
-  const goals = load("yearlyGoals");
-  goals.splice(index, 1);
-  save("yearlyGoals", goals);
-  renderYearlyGoals();
+function renderYearlyGoals() {
+  const container = $("yearlyGoalsList");
+  if (!container) return;
+
+  const goals = getArray("yearlyGoals");
+  container.innerHTML = goals.length
+    ? goals.map((goal, index) => `
+        <div class="planner-list-item ${goal.done ? "completed" : ""}">
+          <label style="display:flex;gap:8px;align-items:center;">
+            <input type="checkbox" ${goal.done ? "checked" : ""}
+              onchange="toggleYearlyGoal(${index})">
+            <span>${escapeHTML(goal.text)}</span>
+          </label>
+        </div>
+      `).join("")
+    : emptyMessage("Your yearly dreams will appear here 🎀");
 }
 
-/* --------------------------------------------------
-   RENDER EVERYTHING
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   22. RENDER EVERYTHING
+--------------------------------------------------------- */
+
+function renderAll() {
+  renderGoals();
+  renderTimetable();
+  renderMeals();
+  renderGratitude();
+  renderMood();
+  renderReminders();
+  renderWater();
+  loadMindset();
+  updatePomodoroDisplay();
+}
 
 function renderEverything() {
   renderAll();
+  renderHome();
+  renderCalendar();
+  renderGoalsCentre();
+  renderStudy();
   renderDeen();
   renderWellness();
   renderWeek();
   renderBudget();
+  renderJournal();
+  renderLifestyle();
   renderCustomLinks();
   renderCustomSections();
   renderYearlyGoals();
+  loadTheme();
+  loadPlannerName();
   applyWallpaper();
 }
 
-/* --------------------------------------------------
-   START THE PLANNER
--------------------------------------------------- */
+/* ---------------------------------------------------------
+   23. FIRST LOAD & BUTTON CONNECTIONS
+--------------------------------------------------------- */
 
 document.addEventListener("DOMContentLoaded", () => {
   renderEverything();
-  loadTheme();
-  loadPlannerName();
 
+  // Keep the planner's saved name in the settings input.
   $("bannerNameInput")?.addEventListener("input", event => {
     updatePlannerName(event.target.value);
   });
 
-  $("customAppName")?.addEventListener("input", event => {
-    updatePlannerName(event.target.value);
+  // Save the custom Dhikr phrase when the user presses Enter.
+  $("customDhikr")?.addEventListener("keydown", event => {
+    if (event.key === "Enter") saveCustomDhikr();
   });
 
-  // Open the Daily tab when the planner first loads.
-  switchTab("daily");
+  // Restore the last open tab, otherwise start at Home.
+  const savedTab = load("lastTab", "home");
+  const allowedTabs = [
+    "home", "calendar", "daily", "goals", "study",
+    "deen", "wellness", "week", "budget", "journal",
+    "lifestyle", "sync"
+  ];
+
+  switchTab(allowedTabs.includes(savedTab) ? savedTab : "home");
+
+  // Set a friendly date label if the HTML includes one.
+  if ($("todayDate")) $("todayDate").textContent = todayLabel();
+
+  // Hide the transaction modal on first load.
+  closeTransactionModal();
 });
