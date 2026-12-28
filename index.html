@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8dce8">
+  <meta name="description" content="Productive - your personal pink life organiser.">
   <title>Productive 🌸</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -37,6 +38,7 @@
 
     <section class="dashboard-grid">
 
+      <!-- DAILY PLANNER -->
       <section class="sheet-card" id="tab-daily">
         <div class="sheet-title">
           <span>🌸</span>
@@ -91,6 +93,7 @@
         <div id="reminderList"></div>
       </section>
 
+      <!-- DEEN -->
       <section class="sheet-card" id="tab-deen">
         <div class="sheet-title">
           <span>🌙</span>
@@ -171,6 +174,7 @@
         <button onclick="detectSalahAndQibla()">Find my Qibla</button>
       </section>
 
+      <!-- WELLNESS -->
       <section class="sheet-card" id="tab-wellness">
         <div class="sheet-title">
           <span>🩷</span>
@@ -225,6 +229,7 @@
         <button onclick="saveHealth()">Save health notes</button>
       </section>
 
+      <!-- WEEKLY PLANNER -->
       <section class="sheet-card" id="tab-week">
         <div class="sheet-title">
           <span>🗓️</span>
@@ -234,6 +239,7 @@
         <button onclick="addWeekSlotCard()">Add a plan +</button>
       </section>
 
+      <!-- BUDGET -->
       <section class="sheet-card" id="tab-budget">
         <div class="sheet-title">
           <span>💌</span>
@@ -260,6 +266,7 @@
         <div id="txList"></div>
       </section>
 
+      <!-- PERSONALISATION -->
       <section class="sheet-card" id="tab-sync">
         <div class="sheet-title">
           <span>🎀</span>
@@ -309,13 +316,26 @@
     </section>
   </main>
 
-  <nav class="bottom-nav">
-    <button onclick="switchTab('daily')">🌸<span>Daily</span></button>
-    <button onclick="switchTab('deen')">🌙<span>Deen</span></button>
-    <button onclick="switchTab('wellness')">🩷<span>Wellness</span></button>
-    <button onclick="switchTab('week')">🗓️<span>Week</span></button>
-    <button onclick="switchTab('budget')">💌<span>Budget</span></button>
-    <button onclick="switchTab('sync')">🎀<span>More</span></button>
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button type="button" class="active" onclick="switchTab('daily', this)" aria-label="Daily">
+      🌸<span>Daily</span>
+    </button>
+    <button type="button" onclick="switchTab('deen', this)" aria-label="Deen">
+      🌙<span>Deen</span>
+    </button>
+    <button type="button" onclick="switchTab('wellness', this)" aria-label="Wellness">
+      🩷<span>Wellness</span>
+    </button>
+    <button type="button" onclick="switchTab('week', this)" aria-label="Week">
+      🗓️<span>Week</span>
+    </button>
+    <button type="button" onclick="switchTab('budget', this)" aria-label="Budget">
+      💌<span>Budget</span>
+    </button>
+    <button type="button" onclick="switchTab('sync', this)" aria-label="More">
+      🎀<span>More</span>
+    </button>
   </nav>
 
   <script src="script.js"></script>
