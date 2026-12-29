@@ -2972,3 +2972,24 @@ document.addEventListener("DOMContentLoaded", () => {
   window.renderArbain();
 
 })();
+
+window.openTab = function (tab) {
+  const aliases = {
+    settings: "sync",
+    sync: "sync"
+  };
+
+  const name = aliases[tab] || tab;
+  const allowed = [
+    "home", "calendar", "daily", "goals", "study", "deen",
+    "wellness", "week", "budget", "journal", "lifestyle", "sync"
+  ];
+
+  if (!allowed.includes(name)) return;
+
+  const button = document.querySelector(
+    `[data-tab="${tab}"]`
+  );
+
+  switchTab(name, button);
+};
