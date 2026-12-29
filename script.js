@@ -2993,3 +2993,627 @@ window.openTab = function (tab) {
 
   switchTab(name, button);
 };
+
+/* =========================================================
+   PRODUCTIVE 🌸 — FINAL COMPATIBILITY AND REPAIR PATCH
+   Add at the VERY END of script.js.
+   Preserves existing localStorage data and planner features.
+   ========================================================= */
+
+"use strict";
+
+/* ---------- NAVIGATION FIX ---------- */
+
+window.openTab = function (tab) {
+  const aliases = {
+    settings: "settings",
+    sync: "sync"
+  };
+
+  const name = aliases[tab] || tab;
+  const target = document.getElementById("tab-" + name);
+
+  if (!target) {
+    console.warn("Productive: section not found:", name);
+    return;
+  }
+
+  document.querySelectorAll(".tab-content").forEach(section => {
+    section.classList.remove("active");
+    section.style.display = "none";
+  });
+
+  target.style.display = "block";
+  target.classList.add("active");
+
+  document.querySelectorAll(
+    ".bottom-nav button, #bottomNav button, nav.bottom-nav button"
+  ).forEach(button => button.classList.remove("active"));
+
+  const button = document.querySelector(
+    `[data-tab="${tab}"], [onclick*="openTab('${tab}')"]`
+  );
+
+  if (button) button.classList.add("active");
+
+  save("lastTab", name);
+
+  if (name === "home") renderHome();
+  if (name === "calendar") renderCalendar();
+  if (name === "deen") renderDeen();
+  if (name === "budget") renderBudget();
+};
+
+/* Support both old and new navigation button handlers. */
+window.switchTab = switchTab;
+
+/* ---------- CALENDAR FIX ---------- */
+
+const originalRenderCalendar = renderCalendar;
+
+renderCalendar = function () {
+  const container = $("calendarApp");
+
+  if (!container) {
+    renderCalendarEvents();
+    return;
+  }
+
+  const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+  const daysInMonth = new Date(
+    calendarYear,
+    calendarMonth + 1,
+    0
+  ).getDate();
+
+  const monthName = new Date(calendarYear, calendarMonth)
+    .toLocaleDateString(undefined, {
+      month: "long",
+      year: "numeric"
+    });
+
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  let html = `
+    <div class="calendar-heading">
+      <button class="secondary" onclick="previousMonth()">‹</button>
+      <strong>${escapeHTML(monthName)}</strong>
+      <button class="secondary" onclick="nextMonth()">›</button>
+    </div>
+    <div class="calendar-grid">
+      ${weekdays.map(day =>
+        `<div class="calendar-day"><strong>${day}</strong></div>`
+      ).join("")}
+  `;
+
+  for (let i = 0; i < firstDay; i++) {
+    html += `<div class="calendar-day calendar-empty"></div>`;
+  }
+
+  const events = getArray("calendarEvents");
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateKey = [
+      calendarYear,
+      String(calendarMonth + 1).padStart(2, "0"),
+      String(day).padStart(2, "0")
+    ].join("-");
+
+    const hasEvent = events.some(item => item.date === dateKey);
+    const isToday = dateKey === todayKey();
+
+    html += `
+      <button
+        type="button"
+        class="calendar-day ${isToday ? "today" : ""} ${hasEvent ? "has-event" : ""}"
+        onclick="selectCalendarDate('${dateKey}')"
+      >
+        ${day}${hasEvent ? " ♡" : ""}
+      </button>
+    `;
+  }
+
+  html += "</div>";
+  container.innerHTML = html;
+
+  renderCalendarEvents();
+};
+
+/* ---------- MOOD COMPATIBILITY ---------- */
+
+window.saveMood = function (mood) {
+  if (typeof mood !== "string") {
+    mood = inputValue("moodSelect", "dailyMood", "checkinMood");
+  }
+
+  if (!mood) {
+    showToast("Choose your mood first ♡");
+    return;
+  }
+
+  const items = getArray("moodHistory");
+  items.unshift({
+    id: uid(),
+    mood,
+    date: todayKey()
+  });
+
+  save("moodHistory", items);
+  renderMood();
+  renderHome();
+  showToast("Mood saved ♡");
+};
+
+/* ---------- DHIKR COMPATIBILITY ---------- */
+
+window.setDhikrPhrase = function (value) {
+  const select = $("dhikrPhrase");
+  const custom = inputValue("customDhikr");
+
+  let phrase = value || select?.value || "SubhanAllah";
+
+  if (phrase === "custom") {
+    phrase = custom;
+  }
+
+  if (!phrase) {
+    showToast("Write your custom Dhikr first ♡");
+    return;
+  }
+
+  save("deen_dhikrPhrase", phrase);
+  renderDhikr();
+};
+
+window.setDhikrTarget = function (value) {
+  const target = Number(value || inputValue("dhikrTarget"));
+
+  if (![33, 100, 500, 1000].includes(target)) {
+    showToast("Choose a target of 33, 100, 500 or 1000");
+    return;
+  }
+
+  save("deen_dhikrTarget", target);
+  renderDhikr();
+};
+
+/* ---------- BACKUP AND RESTORE ---------- */
+
+window.exportBackup = function () {
+  const data = {};
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+
+    if (key && key.startsWith(STORAGE_PREFIX)) {
+      data[key] = localStorage.getItem(key);
+    }
+  }
+
+  const backup = {
+    app: "Productive",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(backup, null, 2)],
+    { type: "application/json" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `productive-backup-${todayKey()}.json`;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Backup downloaded ♡");
+};
+
+window.importBackup = function (event) {
+  const fileInput = event?.target
+    ? event.target
+    : $("restoreFile") || $("backupFile");
+
+  const file = fileInput?.files?.[0];
+
+  if (!file) {
+    showToast("Please choose your backup file first ♡");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(reader.result);
+
+      if (
+        !backup ||
+        backup.app !== "Productive" ||
+        !backup.data ||
+        typeof backup.data !== "object"
+      ) {
+        throw new Error("Invalid Productive backup");
+      }
+
+      if (!confirm(
+        "Restore this backup? Existing matching planner data will be replaced."
+      )) {
+        fileInput.value = "";
+        return;
+      }
+
+      Object.entries(backup.data).forEach(([key, value]) => {
+        if (
+          key.startsWith(STORAGE_PREFIX) &&
+          typeof value === "string"
+        ) {
+          localStorage.setItem(key, value);
+        }
+      });
+
+      showToast("Backup restored. Refreshing your planner ♡");
+      setTimeout(() => location.reload(), 900);
+    } catch (error) {
+      console.error("Backup restore failed:", error);
+      showToast("This backup file could not be restored.");
+    }
+  };
+
+  reader.onerror = () => showToast("Could not read the backup file.");
+  reader.readAsText(file);
+};
+
+/* ---------- FULL HADITH READER ---------- */
+
+(function () {
+  const ARABIC_URL =
+    "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nawawi.json";
+
+  const ENGLISH_URL =
+    "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-nawawi.json";
+
+  const BOOKMARK_KEY = "productive_arbain_bookmarks";
+
+  let entries = [];
+  let current = 0;
+  let loading = false;
+
+  function readerContainer() {
+    return (
+      $("arbainHadithCard") ||
+      $("arbainSection") ||
+      $("arbaeenSection")
+    );
+  }
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+
+    return node;
+  }
+
+  function bookmarks() {
+    try {
+      return JSON.parse(
+        localStorage.getItem(BOOKMARK_KEY) || "[]"
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  function saveBookmarks(items) {
+    localStorage.setItem(BOOKMARK_KEY, JSON.stringify(items));
+  }
+
+  function showMessage(message) {
+    const container = readerContainer();
+    if (!container) return;
+
+    container.replaceChildren(
+      element("p", "arbain-loading-message", message)
+    );
+  }
+
+  async function loadHadiths() {
+    if (entries.length || loading) return;
+
+    loading = true;
+    showMessage("Loading the full Hadith collection… ♡");
+
+    try {
+      const responses = await Promise.all([
+        fetch(ARABIC_URL),
+        fetch(ENGLISH_URL)
+      ]);
+
+      if (!responses.every(response => response.ok)) {
+        throw new Error("Hadith sources could not be reached.");
+      }
+
+      const [arabicData, englishData] = await Promise.all(
+        responses.map(response => response.json())
+      );
+
+      const arabicHadiths = arabicData.hadiths || [];
+      const englishHadiths = englishData.hadiths || [];
+
+      const englishByNumber = new Map(
+        englishHadiths.map(item => [
+          Number(item.hadithnumber),
+          item
+        ])
+      );
+
+      entries = arabicHadiths.map(arabic => {
+        const number = Number(arabic.hadithnumber);
+        const english = englishByNumber.get(number);
+
+        if (!english || !arabic.text || !english.text) {
+          return null;
+        }
+
+        return {
+          number,
+          arabic: arabic.text,
+          english: english.text
+        };
+      }).filter(Boolean);
+
+      if (!entries.length) {
+        throw new Error("No Hadith entries were returned.");
+      }
+
+      current = Math.min(current, entries.length - 1);
+      renderReader();
+    } catch (error) {
+      console.error("Hadith loading error:", error);
+      showMessage(
+        "The full Hadith text could not load. Please check your internet connection and try again. ♡"
+      );
+    } finally {
+      loading = false;
+    }
+  }
+
+  function renderReader() {
+    const container = readerContainer();
+    if (!container || !entries.length) return;
+
+    const hadith = entries[current];
+    const saved = bookmarks();
+    const isSaved = saved.includes(hadith.number);
+
+    const wrapper = element("div", "arbain-reader-inner");
+
+    wrapper.appendChild(element(
+      "p",
+      "arbain-counter",
+      `♡ Hadith ${current + 1} of ${entries.length} ♡`
+    ));
+
+    const progress = element("div", "arbain-progress");
+    const fill = element("div", "arbain-progress-fill");
+
+    fill.style.width =
+      `${((current + 1) / entries.length) * 100}%`;
+
+    progress.appendChild(fill);
+    wrapper.appendChild(progress);
+
+    wrapper.appendChild(element(
+      "h3",
+      "arbain-language-heading",
+      "Arabic"
+    ));
+
+    const arabic = element("p", "arbain-arabic", hadith.arabic);
+    arabic.dir = "rtl";
+    arabic.lang = "ar";
+    wrapper.appendChild(arabic);
+
+    wrapper.appendChild(element(
+      "h3",
+      "arbain-language-heading",
+      "English translation"
+    ));
+
+    wrapper.appendChild(element(
+      "p",
+      "arbain-translation",
+      hadith.english
+    ));
+
+    wrapper.appendChild(element(
+      "p",
+      "arbain-reference",
+      `Al-Arba'in an-Nawawiyyah · Hadith ${hadith.number}`
+    ));
+
+    const controls = element("div", "arbain-controls");
+
+    const previous = element("button", "coquette-button", "♡ Previous");
+    previous.type = "button";
+    previous.disabled = current === 0;
+    previous.addEventListener("click", () => {
+      if (current > 0) {
+        current--;
+        renderReader();
+      }
+    });
+
+    const next = element("button", "coquette-button", "Next ♡");
+    next.type = "button";
+    next.disabled = current >= entries.length - 1;
+    next.addEventListener("click", () => {
+      if (current < entries.length - 1) {
+        current++;
+        renderReader();
+      }
+    });
+
+    controls.append(previous, next);
+    wrapper.appendChild(controls);
+
+    const bookmark = element(
+      "button",
+      "coquette-button arbain-bookmark",
+      isSaved ? "♡ Saved" : "♡ Save Hadith"
+    );
+
+    bookmark.type = "button";
+    bookmark.addEventListener("click", () => {
+      const updated = bookmarks();
+
+      if (updated.includes(hadith.number)) {
+        saveBookmarks(
+          updated.filter(number => number !== hadith.number)
+        );
+      } else {
+        updated.push(hadith.number);
+        saveBookmarks(updated);
+      }
+
+      renderReader();
+    });
+
+    wrapper.appendChild(bookmark);
+
+    const source = element("a", "arbain-source", "Read the collection on Sunnah.com ♡");
+    source.href = "https://sunnah.com/nawawi40";
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    wrapper.appendChild(source);
+
+    container.replaceChildren(wrapper);
+  }
+
+  window.renderArbain = async function () {
+    if (!readerContainer()) return;
+
+    if (!entries.length) {
+      await loadHadiths();
+    } else {
+      renderReader();
+    }
+  };
+
+  window.nextHadith = function () {
+    if (current < entries.length - 1) {
+      current++;
+      renderReader();
+    }
+  };
+
+  window.prevHadith = function () {
+    if (current > 0) {
+      current--;
+      renderReader();
+    }
+  };
+
+  window.nextArbainHadith = window.nextHadith;
+  window.prevArbainHadith = window.prevHadith;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (readerContainer()) window.renderArbain();
+  });
+})();
+
+/* ---------- DEEN RENDERING ---------- */
+
+window.renderDeen = function () {
+  renderSalah();
+  renderSadaqah();
+  renderTahajjud();
+  renderDuas();
+  renderDeenGoals();
+  renderQuranProgress();
+  renderFasting();
+  renderHadithNotes();
+  renderDhikr();
+  renderArbainNotes();
+
+  if (window.renderArbain) {
+    window.renderArbain();
+  }
+};
+
+/* ---------- GLOBAL INLINE-HANDLER COMPATIBILITY ---------- */
+
+[
+  "addGoal", "toggleGoal", "deleteGoal",
+  "addTimetable", "deleteTimetable",
+  "addMeal", "deleteMeal",
+  "addGratitude", "deleteGratitude",
+  "saveMindset", "loadMindset", "addReminder",
+  "toggleReminder", "deleteReminder", "shareWin",
+  "addWater", "removeWater", "setWaterGoal",
+  "startPomodoro", "pausePomodoro", "resetPomodoro", "setPomodoro",
+  "previousMonth", "nextMonth", "selectCalendarDate",
+  "addCalendarEvent", "deleteCalendarEvent",
+  "addBigGoal", "toggleBigGoal", "deleteBigGoal",
+  "addYearlyGoal", "deleteYearlyGoal",
+  "addSubject", "deleteSubject", "addStudySession",
+  "deleteStudySession", "addFlashcard", "deleteFlashcard",
+  "addExam", "deleteExam",
+  "toggleSalah", "addSadaqah", "deleteSadaqah",
+  "addTahajjud", "addDua", "deleteDua",
+  "addDeenGoal", "toggleDeenGoal", "deleteDeenGoal",
+  "saveQuranProgress", "deleteQuranProgress",
+  "addFast", "deleteFast", "addHadith", "deleteHadith",
+  "countDhikr", "undoDhikr", "resetDhikr",
+  "findQibla", "detectSalahAndQibla",
+  "addWorkout", "deleteWorkout", "addCheckin",
+  "addHabit", "deleteHabit", "addSkincare",
+  "deleteSkincare", "addHealthNote", "deleteHealthNote",
+  "savePeriod", "addWeekSlotCard", "deleteWeekTask",
+  "saveWeeklyReflection", "saveBudget", "addTransaction",
+  "deleteTransaction", "addSavingsGoal", "deleteSavingsGoal",
+  "addBill", "toggleBill", "deleteBill",
+  "saveJournalEntry", "deleteJournalEntry",
+  "addJournalGratitude", "saveMonthlyReflection",
+  "addRoutine", "addShoppingItem", "addBucketItem",
+  "addVisionItem", "deleteLifestyleItem",
+  "updatePlannerName", "addCustomLink", "deleteCustomLink",
+  "addCustomSection", "deleteCustomSection",
+  "setTheme", "setWallpaper", "applyWallpaper",
+  "resetBackdrop", "uploadGalleryBackdrop",
+  "exportBackup", "importBackup", "deleteArbainNote"
+].forEach(name => {
+  if (typeof window[name] !== "function" &&
+      typeof globalThis[name] === "function") {
+    window[name] = globalThis[name];
+  }
+});
+
+/* ---------- STARTUP REPAIR ---------- */
+
+document.addEventListener("DOMContentLoaded", () => {
+  const savedTab = load("lastTab", "home");
+  const settingsTab = document.getElementById("tab-settings");
+
+  if (savedTab === "settings" && settingsTab) {
+    window.openTab("settings");
+  } else if (tabNames.includes(savedTab)) {
+    switchTab(savedTab);
+  } else {
+    window.openTab("home");
+  }
+
+  renderEverything();
+  renderWater();
+  renderDhikr();
+  updatePomodoroDisplay();
+});
