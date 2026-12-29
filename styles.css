@@ -1,0 +1,5 @@
+/* Productive compatibility stylesheet
+   The repository's complete stylesheet is in style.css.
+   Import it under the filename expected by the live page.
+*/
+@import url("./style.css");
