@@ -176,7 +176,8 @@
       finances: "budget",
       finance: "budget",
       notes: "journal",
-      backup: "settings"
+      settings: "sync",
+      backup: "sync"
     };
 
     return aliases[tab] || tab;
@@ -1633,7 +1634,13 @@
       renderArbain();
     } catch (error) {
       console.warn("Could not load full Hadith text:", error);
-      arbainHadith = [];
+      // Keep an English meaning visible when the remote source is unavailable.
+      arbainHadith = hadithFallback.map(item => ({
+        title: item.title,
+        summary: item.summary,
+        englishEntry: { text: item.summary },
+        arabicEntry: null
+      }));
       renderArbain();
     } finally {
       arbainLoading = false;
