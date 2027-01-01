@@ -1154,3 +1154,17 @@ body[data-theme="lavender"] .tasbih-card {
     padding: 15px 9px;
   }
 }
+
+
+/* User-created extra slots in dashboard sections */
+.custom-slots{margin-top:18px;padding:14px;border:1px dashed var(--border);border-radius:16px;background:rgba(255,245,248,.65)}
+.custom-slots h3{margin:0 0 10px;font-size:15px;color:var(--pink-dark)}
+.custom-slot-list{display:grid;gap:7px}
+.custom-slot-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:#fff;overflow-wrap:anywhere}
+.custom-slot-item span{min-width:0}
+.custom-slot-item button{flex:0 0 auto;padding:6px 10px;font-size:11px}
+.custom-slot-empty{margin:0;color:var(--muted);font-size:12px}
+.custom-slot-controls{display:flex;gap:8px;margin-top:10px}
+.custom-slot-controls input{min-width:0;margin:0;flex:1}
+.custom-slot-controls button{white-space:nowrap}
+@media(max-width:420px){.custom-slot-controls{flex-wrap:wrap}.custom-slot-controls input,.custom-slot-controls button{width:100%}}
