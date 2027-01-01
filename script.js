@@ -2833,8 +2833,8 @@
   }
 
   function addCustomLink() {
-    const title = readInput("#customLinkTitle", "#linkTitle");
-    const url = readInput("#customLinkUrl", "#linkUrl");
+    const title = readInput("#customLinkTitle", "#linkTitle", "#customAppName");
+    const url = readInput("#customLinkUrl", "#linkUrl", "#customAppUrl");
 
     if (!title || !url) {
       notify("Enter a link title and URL.");
@@ -2887,7 +2887,7 @@
   }
 
   function addCustomSection() {
-    const title = readInput("#customSectionTitle", "#sectionTitle");
+    const title = readInput("#customSectionTitle", "#sectionTitle", "#customSectionName");
     const content = readInput("#customSectionContent", "#sectionContent");
 
     if (!title) return;
@@ -2942,7 +2942,7 @@
   }
 
   function savePlannerName(value) {
-    const name = value || readInput("#plannerName", "#nameInput");
+    const name = value || readInput("#plannerName", "#nameInput", "#bannerNameInput");
     save("plannerName", name);
     loadPlannerName();
     notify("Name saved.");
@@ -3218,12 +3218,413 @@
     renderGratitude();
     renderMindset();
     renderMeals();
+    renderRepairedFeatures();
     renderCustomLinks();
     renderCustomSections();
     renderSettings();
   }
 
   window.renderEverything = renderEverything;
+
+
+  /* =========================================================
+     28A. REPAIRED DASHBOARD ACTIONS
+     ========================================================= */
+
+  function addTimetable() {
+    const title = readInput("#ttTask");
+    if (!title) return notify("Enter an activity first.");
+    const items = getArray("timetable");
+    items.push({ id: uid(), title, start: readInput("#ttStart"), end: readInput("#ttEnd"), date: todayKey() });
+    save("timetable", items);
+    ["#ttTask", "#ttStart", "#ttEnd"].forEach(sel => { const el = $(sel); if (el) el.value = ""; });
+    renderTimetable();
+    notify("Timetable item added.");
+  }
+
+  function renderTimetable() {
+    const el = $("#timetableList");
+    if (!el) return;
+    el.innerHTML = getArray("timetable").slice().reverse().map(item => `
+      <div class="timetable-item"><strong>${escapeHTML(item.title)}</strong>
+      <span>${escapeHTML(item.start || "")}${item.end ? " – " + escapeHTML(item.end) : ""}</span>
+      <small>${escapeHTML(item.date || "")}</small>
+      <button type="button" onclick="deleteTimetable('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>No timetable activities yet.</p>";
+  }
+
+  function deleteTimetable(id) {
+    save("timetable", getArray("timetable").filter(item => String(item.id) !== String(id)));
+    renderTimetable();
+  }
+
+  function addMeal() {
+    const title = readInput("#mealInput");
+    if (!title) return notify("Enter a meal first.");
+    const items = getArray("meals");
+    items.push({ id: uid(), title, type: readInput("#mealType") || "Meal", date: todayKey() });
+    save("meals", items);
+    $("#mealInput").value = "";
+    renderMeals();
+  }
+
+  function setWaterGoal() {
+    const goal = Number(getValue("#waterGoalInput"));
+    if (!Number.isFinite(goal) || goal < 1 || goal > 30) return notify("Choose a water goal between 1 and 30.");
+    save("waterTarget", goal);
+    renderWater();
+    notify("Water goal saved.");
+  }
+
+  function addGratitude() { saveGratitude(); }
+  function shareWin() {
+    const text = readInput("#winInput");
+    if (!text) return notify("Write your little win first.");
+    const items = getArray("dailyWins");
+    items.push({ id: uid(), text, date: todayKey() });
+    save("dailyWins", items);
+    $("#winInput").value = "";
+    renderWins();
+    notify("Your win has been saved.");
+  }
+
+  function renderWins() {
+    const card = $("#winInput")?.closest(".sheet-card");
+    if (!card) return;
+    let list = card.querySelector("#dailyWinsList");
+    if (!list) { list = document.createElement("div"); list.id = "dailyWinsList"; card.appendChild(list); }
+    list.innerHTML = getArray("dailyWins").slice().reverse().map(item => `
+      <div class="win-item"><p>${escapeHTML(item.text)}</p><small>${escapeHTML(item.date)}</small>
+      <button type="button" onclick="deleteWin('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>Your saved wins will appear here.</p>";
+  }
+  function deleteWin(id) {
+    save("dailyWins", getArray("dailyWins").filter(item => String(item.id) !== String(id)));
+    renderWins();
+  }
+
+  function addBigGoal() {
+    const title = readInput("#bigGoalInput");
+    if (!title) return notify("Enter a goal first.");
+    const goals = getArray("goals");
+    goals.push({ id: uid(), title, category: "Big goal", completed: false, createdAt: todayKey() });
+    save("goals", goals);
+    $("#bigGoalInput").value = "";
+    renderGoals();
+    notify("Big goal added.");
+  }
+
+  function addYearlyGoal() {
+    const title = readInput("#yearlyGoalInput");
+    if (!title) return notify("Enter a yearly goal first.");
+    const goals = getArray("yearlyGoals");
+    goals.push({ id: uid(), title, createdAt: todayKey() });
+    save("yearlyGoals", goals);
+    $("#yearlyGoalInput").value = "";
+    renderYearlyGoals();
+  }
+
+  function addTahajjud() {
+    const checked = Boolean($("#tahajjudCheck")?.checked);
+    const data = getObject("tahajjud");
+    data[todayKey()] = checked;
+    save("tahajjud", data);
+    const times = getObject("tahajjudTimes");
+    times[todayKey()] = readInput("#tahajjudTime");
+    save("tahajjudTimes", times);
+    renderTahajjud();
+    notify(checked ? "Tahajjud entry saved." : "Tahajjud marked as not completed.");
+  }
+
+  function addFast() {
+    const note = readInput("#fastNote");
+    if (!note) return notify("Add a fasting note or occasion.");
+    const entries = getArray("fastingNotes");
+    entries.push({ id: uid(), note, date: todayKey() });
+    save("fastingNotes", entries);
+    $("#fastNote").value = "";
+    renderFastingNotes();
+  }
+  function renderFastingNotes() {
+    const el = $("#fastingList");
+    if (!el) return;
+    const entries = getArray("fastingNotes");
+    const existing = getFasting().map(item => `<div class="fasting-item"><span>${escapeHTML(item.date)}</span><span>${escapeHTML(item.type)}</span><button type="button" onclick="deleteFastingDay('${escapeHTML(item.id)}')">Delete</button></div>`).join("");
+    el.innerHTML = existing + entries.slice().reverse().map(item => `
+      <div class="fasting-item"><span>${escapeHTML(item.note)}</span><small>${escapeHTML(item.date)}</small>
+      <button type="button" onclick="deleteFastNote('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>No fasting entries yet.</p>";
+  }
+  function deleteFastNote(id) {
+    save("fastingNotes", getArray("fastingNotes").filter(item => String(item.id) !== String(id)));
+    renderFastingNotes();
+  }
+
+  function addHadith() {
+    const text = readInput("#hadithInput");
+    if (!text) return notify("Write a Hadith or reflection first.");
+    const entries = getArray("personalHadith");
+    entries.push({ id: uid(), text, source: readInput("#hadithSource"), date: todayKey() });
+    save("personalHadith", entries);
+    $("#hadithInput").value = "";
+    $("#hadithSource").value = "";
+    renderPersonalHadith();
+  }
+  function renderPersonalHadith() {
+    const el = $("#hadithList");
+    if (!el) return;
+    el.innerHTML = getArray("personalHadith").slice().reverse().map(item => `
+      <div class="hadith-note"><p>${escapeHTML(item.text)}</p><small>${escapeHTML(item.source || "Personal reflection")} · ${escapeHTML(item.date)}</small>
+      <button type="button" onclick="deleteHadith('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>Your saved Hadith and reflections will appear here.</p>";
+  }
+  function deleteHadith(id) {
+    save("personalHadith", getArray("personalHadith").filter(item => String(item.id) !== String(id)));
+    renderPersonalHadith();
+  }
+
+  function countDhikr() { incrementDhikr(); }
+  function undoDhikr() {
+    const data = getDhikr();
+    if (data.date !== todayKey()) { data.count = 0; data.date = todayKey(); }
+    data.count = Math.max(0, (Number(data.count) || 0) - 1);
+    save("dhikr", data);
+    renderDhikr();
+  }
+
+  function addCheckin() {
+    const entries = getArray("wellnessCheckins");
+    entries.push({ id: uid(), date: todayKey(), mood: readInput("#checkinMood"), notes: readInput("#checkinNote") });
+    save("wellnessCheckins", entries);
+    $("#checkinNote").value = "";
+    renderCheckinHistory();
+    notify("Wellness check-in saved.");
+  }
+  function renderCheckinHistory() {
+    const el = $("#checkinHistory");
+    if (!el) return;
+    el.innerHTML = getArray("wellnessCheckins").slice().reverse().map(item => `
+      <div class="checkin-item"><strong>${escapeHTML(item.date)} · ${escapeHTML(item.mood || "")}</strong>
+      <p>${escapeHTML(item.notes || "")}</p></div>`
+    ).join("") || "<p>Your check-ins will appear here.</p>";
+  }
+
+  function savePeriod() { addPeriodDate(); notify("Period start date saved."); }
+  function saveWeeklyReflection() {
+    const text = readInput("#weeklyReflection");
+    if (!text) return notify("Write a reflection first.");
+    const entries = getArray("weeklyReflections");
+    entries.push({ id: uid(), text, date: todayKey() });
+    save("weeklyReflections", entries);
+    $("#weeklyReflection").value = "";
+    renderWeeklyReflections();
+    notify("Weekly reflection saved.");
+  }
+  function renderWeeklyReflections() {
+    const input = $("#weeklyReflection");
+    const card = input?.closest(".sheet-card");
+    if (!card) return;
+    let list = card.querySelector("#weeklyReflectionList");
+    if (!list) { list = document.createElement("div"); list.id = "weeklyReflectionList"; card.appendChild(list); }
+    list.innerHTML = getArray("weeklyReflections").slice().reverse().map(item => `
+      <div class="reflection-item"><p>${escapeHTML(item.text)}</p><small>${escapeHTML(item.date)}</small></div>`
+    ).join("") || "";
+  }
+
+  function saveBudget() {
+    const amount = Number(getValue("#monthlyBudgetInput"));
+    if (!Number.isFinite(amount) || amount < 0) return notify("Enter a valid monthly budget.");
+    save("monthlyBudget", amount);
+    setText("#monthlyBudgetDisplay", `Monthly budget: £${amount.toFixed(2)}`);
+    notify("Monthly budget saved.");
+  }
+  function addTransaction() {
+    const title = readInput("#txLabel");
+    const amount = Number(getValue("#txAmount"));
+    if (!title || !Number.isFinite(amount) || amount <= 0) return notify("Enter a description and an amount greater than zero.");
+    const entries = getBudgetEntries();
+    entries.push({ id: uid(), title, amount, type: readInput("#txType") || "expense", date: readInput("#txDate") || todayKey() });
+    save("budgetEntries", entries);
+    ["#txLabel", "#txAmount", "#txDate"].forEach(sel => { const el = $(sel); if (el) el.value = ""; });
+    renderBudget();
+    renderTransactions();
+  }
+  function renderTransactions() {
+    const el = $("#transactionList");
+    if (!el) return;
+    const currency = load("currency", "£");
+    el.innerHTML = getBudgetEntries().slice().reverse().map(item => `
+      <div class="budget-item"><strong>${escapeHTML(item.title)}</strong>
+      <span>${item.type === "income" ? "+" : "−"}${currency}${Number(item.amount).toFixed(2)}</span>
+      <small>${escapeHTML(item.date)}</small>
+      <button type="button" onclick="deleteTransaction('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>No transactions yet.</p>";
+  }
+  function deleteTransaction(id) {
+    save("budgetEntries", getBudgetEntries().filter(item => String(item.id) !== String(id)));
+    renderBudget(); renderTransactions();
+  }
+
+  function addSavingsGoal() {
+    const title = readInput("#savingsName"), target = Number(getValue("#savingsAmount"));
+    if (!title || !Number.isFinite(target) || target <= 0) return notify("Enter a savings goal and a target amount.");
+    const items = getArray("savingsGoals");
+    items.push({ id: uid(), title, target, saved: 0, date: todayKey() });
+    save("savingsGoals", items);
+    $("#savingsName").value = ""; $("#savingsAmount").value = "";
+    renderSavingsGoals();
+  }
+  function renderSavingsGoals() {
+    const el = $("#savingsGoals"); if (!el) return;
+    el.innerHTML = getArray("savingsGoals").map(item => `
+      <div class="savings-goal"><strong>${escapeHTML(item.title)}</strong><p>Target: £${Number(item.target).toFixed(2)}</p></div>`
+    ).join("") || "<p>No savings goals yet.</p>";
+  }
+
+  function addBill() {
+    const title = readInput("#billName"), amount = Number(getValue("#billAmount")), date = readInput("#billDate");
+    if (!title || !Number.isFinite(amount) || amount < 0) return notify("Enter a bill name and valid amount.");
+    const items = getArray("financeBills");
+    items.push({ id: uid(), title, amount, date });
+    save("financeBills", items);
+    ["#billName", "#billAmount", "#billDate"].forEach(sel => { const el = $(sel); if (el) el.value = ""; });
+    renderBills();
+  }
+  function renderBills() {
+    const el = $("#financeBills"); if (!el) return;
+    el.innerHTML = getArray("financeBills").map(item => `
+      <div class="bill-item"><strong>${escapeHTML(item.title)}</strong><span>£${Number(item.amount).toFixed(2)}</span><small>${escapeHTML(item.date || "")}</small>
+      <button type="button" onclick="deleteBill('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>No bills added yet.</p>";
+  }
+  function deleteBill(id) {
+    save("financeBills", getArray("financeBills").filter(item => String(item.id) !== String(id)));
+    renderBills();
+  }
+
+  function addJournalGratitude() {
+    const text = readInput("#journalGratitude");
+    if (!text) return notify("Write a gratitude memory first.");
+    const entries = getArray("journalGratitude");
+    entries.push({ id: uid(), text, date: todayKey() });
+    save("journalGratitude", entries);
+    $("#journalGratitude").value = "";
+    renderJournalGratitude();
+  }
+  function renderJournalGratitude() {
+    const el = $("#gratitudeMemories"); if (!el) return;
+    el.innerHTML = getArray("journalGratitude").slice().reverse().map(item => `
+      <div class="gratitude-item"><p>${escapeHTML(item.text)}</p><small>${escapeHTML(item.date)}</small>
+      <button type="button" onclick="deleteJournalGratitude('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>Your gratitude memories will appear here.</p>";
+  }
+  function deleteJournalGratitude(id) {
+    save("journalGratitude", getArray("journalGratitude").filter(item => String(item.id) !== String(id)));
+    renderJournalGratitude();
+  }
+  function saveMonthlyReflection() {
+    const text = readInput("#reflectionInput");
+    if (!text) return notify("Write a monthly reflection first.");
+    const entries = getArray("monthlyReflections");
+    entries.push({ id: uid(), text, date: todayKey() });
+    save("monthlyReflections", entries);
+    $("#reflectionInput").value = "";
+    renderMonthlyReflections();
+  }
+  function renderMonthlyReflections() {
+    const el = $("#monthlyReflections"); if (!el) return;
+    el.innerHTML = getArray("monthlyReflections").slice().reverse().map(item => `
+      <div class="reflection-item"><p>${escapeHTML(item.text)}</p><small>${escapeHTML(item.date)}</small></div>`
+    ).join("") || "<p>Your monthly reflections will appear here.</p>";
+  }
+
+  function addRoutine() { addNamedLifestyleItem("#routineInput", "homeRoutines", "Home routine"); }
+  function addShoppingItem() { addNamedLifestyleItem("#shoppingInput", "shoppingItems", "Shopping item"); }
+  function addBucketItem() { addNamedLifestyleItem("#bucketInput", "bucketItems", "Bucket list item"); }
+  function addVisionItem() {
+    const text = readInput("#visionInput");
+    if (!text) return notify("Add something to your vision board first.");
+    const items = getArray("visionItems");
+    items.push({ id: uid(), text, date: todayKey() });
+    save("visionItems", items); $("#visionInput").value = ""; renderVisionItems();
+  }
+  function addNamedLifestyleItem(selector, key, label) {
+    const title = readInput(selector);
+    if (!title) return notify("Enter " + label.toLowerCase() + " first.");
+    const items = getArray(key);
+    items.push({ id: uid(), title, completed: false, date: todayKey() });
+    save(key, items);
+    $(selector).value = "";
+    renderNamedLifestyleLists();
+  }
+  function renderNamedLifestyleLists() {
+    const configs = [
+      ["homeRoutines", "homeRoutines", "routine"],
+      ["shoppingList", "shoppingItems", "shopping"],
+      ["bucketList", "bucketItems", "bucket"]
+    ];
+    configs.forEach(([selector, key, kind]) => {
+      const el = $("#" + selector); if (!el) return;
+      el.innerHTML = getArray(key).map(item => `
+        <div class="lifestyle-item"><label><input type="checkbox" ${item.completed ? "checked" : ""} onchange="toggleNamedItem('${kind}','${escapeHTML(item.id)}')">${escapeHTML(item.title)}</label>
+        <button type="button" onclick="deleteNamedItem('${kind}','${escapeHTML(item.id)}')">Delete</button></div>`
+      ).join("") || "<p>Nothing added yet.</p>";
+    });
+  }
+  function toggleNamedItem(kind, id) {
+    const key = ({ routine: "homeRoutines", shopping: "shoppingItems", bucket: "bucketItems" })[kind];
+    if (!key) return;
+    const items = getArray(key), item = items.find(x => String(x.id) === String(id));
+    if (!item) return; item.completed = !item.completed; save(key, items); renderNamedLifestyleLists();
+  }
+  function deleteNamedItem(kind, id) {
+    const key = ({ routine: "homeRoutines", shopping: "shoppingItems", bucket: "bucketItems" })[kind];
+    if (!key) return;
+    save(key, getArray(key).filter(x => String(x.id) !== String(id))); renderNamedLifestyleLists();
+  }
+  function renderVisionItems() {
+    const el = $("#visionBoard"); if (!el) return;
+    el.innerHTML = getArray("visionItems").slice().reverse().map(item => `
+      <div class="vision-item"><p>${escapeHTML(item.text)}</p><small>${escapeHTML(item.date)}</small>
+      <button type="button" onclick="deleteVisionItem('${escapeHTML(item.id)}')">Delete</button></div>`
+    ).join("") || "<p>Your vision notes will appear here.</p>";
+  }
+  function deleteVisionItem(id) {
+    save("visionItems", getArray("visionItems").filter(item => String(item.id) !== String(id))); renderVisionItems();
+  }
+
+  function updatePlannerName() { savePlannerName(readInput("#bannerNameInput")); }
+  function setWallpaper(color) {
+    if (!/^#[0-9a-f]{6}$/i.test(String(color || ""))) return notify("Choose a valid colour.");
+    save("wallpaperColor", color);
+    document.body.style.backgroundImage = "none";
+    document.body.style.backgroundColor = color;
+    notify("Wallpaper colour applied.");
+  }
+  function resetBackdrop() {
+    remove("wallpaper"); remove("wallpaperImage"); remove("wallpaperColor");
+    document.body.style.backgroundImage = ""; document.body.style.backgroundColor = "";
+    applySavedTheme(); notify("Wallpaper reset.");
+  }
+
+  function renderRepairedFeatures() {
+    renderTimetable(); renderWins(); renderFastingNotes(); renderPersonalHadith();
+    renderCheckinHistory(); renderWeeklyReflections(); renderTransactions();
+    renderSavingsGoals(); renderBills(); renderJournalGratitude(); renderMonthlyReflections();
+    renderNamedLifestyleLists(); renderVisionItems();
+    setText("#monthlyBudgetDisplay", load("monthlyBudget", null) === null ? "" : `Monthly budget: £${Number(load("monthlyBudget", 0)).toFixed(2)}`);
+  }
+
+  const repairedHandlers = {
+    addTimetable, deleteTimetable, addMeal, setWaterGoal, addGratitude, shareWin, deleteWin,
+    addBigGoal, addYearlyGoal, addTahajjud, addFast, deleteFastNote, addHadith, deleteHadith,
+    countDhikr, undoDhikr, addCheckin, savePeriod, saveWeeklyReflection, saveBudget,
+    addTransaction, deleteTransaction, addSavingsGoal, addBill, deleteBill, addJournalGratitude,
+    deleteJournalGratitude, saveMonthlyReflection, addRoutine, addShoppingItem, addBucketItem,
+    addVisionItem, deleteVisionItem, toggleNamedItem, deleteNamedItem, updatePlannerName,
+    setWallpaper, resetBackdrop
+  };
+  Object.entries(repairedHandlers).forEach(([name, fn]) => { window[name] = fn; });
 
   /* =========================================================
      30. GLOBAL COMPATIBILITY
