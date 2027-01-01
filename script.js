@@ -1060,6 +1060,22 @@
 
   function renderSalah() {
     const data = getSalahData();
+    const list = $("#salahList");
+
+    if (list) {
+      list.innerHTML = salahNames.map(prayer => {
+        const done = Boolean(data[prayer]);
+        return `
+          <label class="salah-prayer-row ${done ? "completed" : ""}">
+            <input id="salah-${prayer.toLowerCase()}" type="checkbox"
+              ${done ? "checked" : ""}
+              onchange="saveSalah('${prayer}', this.checked)">
+            <span class="salah-prayer-name">${prayer}</span>
+            <span class="salah-prayer-status">${done ? "Completed" : "Not completed"}</span>
+          </label>
+        `;
+      }).join("");
+    }
 
     salahNames.forEach(prayer => {
       const checkbox = firstExisting([
@@ -1077,8 +1093,7 @@
     });
 
     const completed = salahNames.filter(name => data[name]).length;
-
-    setText("#salahProgress", `${completed}/5`);
+    setText("#salahProgress", `${completed}/5 prayers completed today`);
     setText("#prayerProgress", `${completed}/5`);
 
     const bar = firstExisting(["#salahProgressBar", "#prayerProgressBar"]);
