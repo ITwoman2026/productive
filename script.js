@@ -3337,6 +3337,79 @@
     });
   }
 
+
+  // Add-on entries that users can create inside each dashboard section.
+  function initialiseCustomSectionSlots() {
+    $(".tab-content .sheet-card").forEach((card, index) => {
+      if (card.querySelector(".custom-slots")) return;
+      const tab = card.closest(".tab-content");
+      const title = card.querySelector(".sheet-title h2")?.textContent.trim() || "Section";
+      const key = (tab?.id || "app") + ":" + index + ":" + title.toLowerCase();
+      const wrap = document.createElement("section");
+      wrap.className = "custom-slots";
+      const heading = document.createElement("h3");
+      heading.textContent = "Extra slots";
+      const list = document.createElement("div");
+      list.className = "custom-slot-list";
+      const controls = document.createElement("div");
+      controls.className = "custom-slot-controls";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Add an extra item or note…";
+      input.setAttribute("aria-label", "Extra item for " + title);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "+ Add slot";
+      const render = () => {
+        list.replaceChildren();
+        const all = getObject("customSectionSlots");
+        (Array.isArray(all[key]) ? all[key] : []).forEach(item => {
+          const row = document.createElement("div");
+          row.className = "custom-slot-item";
+          const value = document.createElement("span");
+          value.textContent = item.text;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "custom-slot-delete";
+          remove.textContent = "Remove";
+          remove.addEventListener("click", () => {
+            const current = getObject("customSectionSlots");
+            current[key] = (current[key] || []).filter(x => x.id !== item.id);
+            save("customSectionSlots", current);
+            render();
+          });
+          row.append(value, remove);
+          list.appendChild(row);
+        });
+        if (!list.children.length) {
+          const empty = document.createElement("p");
+          empty.className = "custom-slot-empty";
+          empty.textContent = "No extra items yet.";
+          list.appendChild(empty);
+        }
+      };
+      const add = () => {
+        const value = input.value.trim();
+        if (!value) return;
+        const all = getObject("customSectionSlots");
+        const entries = Array.isArray(all[key]) ? all[key] : [];
+        entries.push({ id: String(Date.now()) + "-" + Math.random().toString(36).slice(2), text: value });
+        all[key] = entries;
+        save("customSectionSlots", all);
+        input.value = "";
+        render();
+      };
+      button.addEventListener("click", add);
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); add(); }
+      });
+      controls.append(input, button);
+      wrap.append(heading, list, controls);
+      card.appendChild(wrap);
+      render();
+    });
+  }
+
   /* =========================================================
      32. STARTUP
      ========================================================= */
@@ -3345,6 +3418,7 @@
     bindEvents();
 
     renderEverything();
+    initialiseCustomSectionSlots();
 
     const savedTab = load("lastTab", "home");
     const initialTab = normaliseTab(savedTab);
