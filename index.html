@@ -8,6 +8,9 @@
   <meta name="description" content="Productive - your pretty little personal life organiser.">
   <title>Productive 🌸</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 
 <body>
@@ -869,5 +872,14 @@
   <button onclick="switchTab('sync',this)">⚙️<span>Settings</span></button>
 </nav>
 <script src="script.js"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(error => {
+        console.warn("Productive offline support could not be enabled:", error);
+      });
+    });
+  }
+</script>
 </body>
 </html>
