@@ -520,6 +520,18 @@
         <button onclick="findQibla()">Find Qibla ♡</button>
       </article>
 
+      <article class="sheet-card hadith-collection-card">
+        <div class="sheet-title"><span>📜</span><h2>Forty Hadith of Imam An-Nawawi</h2></div>
+        <p class="muted-text">Read the Arabic text with its English translation. Use the arrows to move through the collection.</p>
+        <div id="arbainHadithCard" aria-live="polite"><p>Loading the Hadith collection…</p></div>
+        <div class="hadith-notes">
+          <label for="arbainNoteInput">Personal reflection</label>
+          <textarea id="arbainNoteInput" placeholder="Write a reflection on this Hadith…"></textarea>
+          <button type="button" onclick="saveArbainNote()">Save reflection ♡</button>
+          <div id="hadithNotesList"></div><div id="arbainNotes"></div>
+        </div>
+      </article>
+
     </div>
   </section>
 
@@ -853,4 +865,3 @@
 <script src="script.js"></script>
 </body>
 </html>
-<cript src="script.js" defer></script></html>
