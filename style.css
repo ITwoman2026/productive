@@ -1425,3 +1425,47 @@ body[data-theme="matcha"] .tasbih-card,body[data-theme="lavender"] .tasbih-card 
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
+
+/* Appearance controls: keep midnight dashboard, switch accent palettes. */
+:root {
+  --ui-accent:#75d7d0; --ui-accent-strong:#48bcb5;
+  --ui-soft:rgba(71,170,164,.18); --ui-line:rgba(117,215,208,.32);
+  --ui-button-a:#205b60; --ui-button-b:#17444d; --ui-heading:#9ce1d9;
+}
+body[data-theme="pink"] {
+  --ui-accent:#e7a8c5; --ui-accent-strong:#ce82a7;
+  --ui-soft:rgba(206,130,167,.18); --ui-line:rgba(231,168,197,.32);
+  --ui-button-a:#70445e; --ui-button-b:#503247; --ui-heading:#f0bfd4;
+}
+body[data-theme="lavender"] {
+  --ui-accent:#c0a9ed; --ui-accent-strong:#9e83d1;
+  --ui-soft:rgba(158,131,209,.18); --ui-line:rgba(192,169,237,.32);
+  --ui-button-a:#554574; --ui-button-b:#3e3358; --ui-heading:#d4c4f5;
+}
+body[data-theme="matcha"] {
+  --ui-accent:#a7c99a; --ui-accent-strong:#7fa875;
+  --ui-soft:rgba(127,168,117,.18); --ui-line:rgba(167,201,154,.32);
+  --ui-button-a:#466447; --ui-button-b:#304a35; --ui-heading:#c6e1b9;
+}
+body[data-theme="default"],body:not([data-theme]) {
+  --ui-accent:#75d7d0; --ui-accent-strong:#48bcb5;
+  --ui-soft:rgba(71,170,164,.18); --ui-line:rgba(117,215,208,.32);
+  --ui-button-a:#205b60; --ui-button-b:#17444d; --ui-heading:#9ce1d9;
+}
+.sheet-title h2,.sheet-card h3,.mini-card h3,.budget-summary h2,
+.arbain-title,#arbainTitle,.tasbih-ring span { color:var(--ui-heading); }
+.eyebrow,label,.arbain-progress { color:var(--ui-accent); }
+button {
+  background:linear-gradient(135deg,var(--ui-button-a),var(--ui-button-b));
+  border-color:var(--ui-line);
+}
+.bottom-nav button:hover,.bottom-nav button.active {
+  color:var(--ui-heading); background:var(--ui-soft); border-color:var(--ui-line);
+}
+.bottom-nav::before { color:var(--ui-heading); }
+[data-theme-choice] { transition:background .2s ease,border-color .2s ease,transform .2s ease; }
+[data-theme-choice].active {
+  color:var(--ui-heading)!important; background:var(--ui-soft)!important;
+  border:1px solid var(--ui-line)!important;
+  box-shadow:0 0 0 2px rgba(255,255,255,.025)!important;
+}
