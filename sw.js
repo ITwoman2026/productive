@@ -1,4 +1,4 @@
-const CACHE = "productive-flower-v2";
+const CACHE = "productive-midnight-aqua-v3";
 const ASSETS = [
   "./",
   "./index.html",
