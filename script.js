@@ -2979,6 +2979,11 @@
     applySavedTheme();
   }
 
+  // Expose the theme setter for the existing inline Settings controls.
+  // The controls also receive delegated listeners during app startup.
+  window.setTheme = setTheme;
+
+
   function applyWallpaper() {
     const wallpaper = load("wallpaper", "");
 
