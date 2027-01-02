@@ -1,4 +1,4 @@
-const CACHE = "productive-midnight-aqua-v3";
+const CACHE = "productive-sakura-garden-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -22,7 +22,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("productive-flower-") && key !== CACHE)
+        keys.filter(key => key.startsWith("productive-sakura-garden-v4") && key !== CACHE)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
