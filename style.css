@@ -1589,3 +1589,85 @@ body[data-theme="matcha"] {
 body[data-theme="dark"] {
   --card-glow:rgba(111,211,202,.12);
 }
+
+
+/* SAKURA GARDEN CARDS — fill the empty card corners and section gutters */
+.sheet-card {
+  background-image:
+    linear-gradient(135deg,rgba(15,31,40,.88),rgba(22,47,54,.94)),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'420'%20viewBox%3D'0%200%20420%20420'%3E%3Cg%20fill%3D'none'%20stroke%3D'%2523d98eae'%20stroke-width%3D'7'%20stroke-linecap%3D'round'%20opacity%3D'.55'%3E%3Cpath%20d%3D'M410%2010%20C330%2090%20360%20150%20280%20190%20S170%20250%20130%20410'%2F%3E%3Cpath%20d%3D'M320%2085%20Q270%2055%20240%2020'%2F%3E%3Cpath%20d%3D'M280%20190%20Q230%20145%20190%20140'%2F%3E%3Cpath%20d%3D'M205%20245%20Q160%20205%20110%20215'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%2523f3b9d0'%20opacity%3D'.8'%3E%3Cg%20transform%3D'translate(240%2020)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(72%2013%20-4)'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(144%208%2011)'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(216%20-8%2011)'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(288%20-13%20-4)'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(190%20140)%20scale(.8)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(110%20215)%20scale(.65)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") !important;
+  background-repeat:no-repeat,no-repeat !important;
+  background-position:center,right -22px bottom -48px !important;
+  background-size:cover,230px 230px !important;
+}
+.dashboard-grid > .sheet-card:nth-child(3n+1) {
+  background-color:#183740 !important;
+  background-image:
+    linear-gradient(135deg,rgba(19,48,57,.78),rgba(18,39,49,.9)),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'420'%20viewBox%3D'0%200%20420%20420'%3E%3Cg%20fill%3D'none'%20stroke%3D'%2523d98eae'%20stroke-width%3D'7'%20stroke-linecap%3D'round'%20opacity%3D'.55'%3E%3Cpath%20d%3D'M410%2010%20C330%2090%20360%20150%20280%20190%20S170%20250%20130%20410'%2F%3E%3Cpath%20d%3D'M320%2085%20Q270%2055%20240%2020'%2F%3E%3Cpath%20d%3D'M280%20190%20Q230%20145%20190%20140'%2F%3E%3Cpath%20d%3D'M205%20245%20Q160%20205%20110%20215'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%2523f3b9d0'%20opacity%3D'.8'%3E%3Cg%20transform%3D'translate(240%2020)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(72%2013%20-4)'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(144%208%2011)'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(216%20-8%2011)'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(288%20-13%20-4)'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(190%20140)%20scale(.8)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(110%20215)%20scale(.65)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") !important;
+  background-size:cover,205px 205px !important;
+}
+.dashboard-grid > .sheet-card:nth-child(3n+2) {
+  background-color:#302b43 !important;
+  background-image:
+    linear-gradient(135deg,rgba(43,39,59,.72),rgba(20,35,47,.9)),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'420'%20viewBox%3D'0%200%20420%20420'%3E%3Cg%20fill%3D'none'%20stroke%3D'%2523d98eae'%20stroke-width%3D'7'%20stroke-linecap%3D'round'%20opacity%3D'.55'%3E%3Cpath%20d%3D'M410%2010%20C330%2090%20360%20150%20280%20190%20S170%20250%20130%20410'%2F%3E%3Cpath%20d%3D'M320%2085%20Q270%2055%20240%2020'%2F%3E%3Cpath%20d%3D'M280%20190%20Q230%20145%20190%20140'%2F%3E%3Cpath%20d%3D'M205%20245%20Q160%20205%20110%20215'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%2523f3b9d0'%20opacity%3D'.8'%3E%3Cg%20transform%3D'translate(240%2020)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(72%2013%20-4)'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(144%208%2011)'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(216%20-8%2011)'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(288%20-13%20-4)'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(190%20140)%20scale(.8)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(110%20215)%20scale(.65)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") !important;
+  background-size:cover,190px 190px !important;
+}
+.dashboard-grid > .sheet-card:nth-child(3n) {
+  background-color:#263d39 !important;
+  background-image:
+    linear-gradient(135deg,rgba(30,57,52,.72),rgba(18,39,45,.9)),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'420'%20viewBox%3D'0%200%20420%20420'%3E%3Cg%20fill%3D'none'%20stroke%3D'%2523d98eae'%20stroke-width%3D'7'%20stroke-linecap%3D'round'%20opacity%3D'.55'%3E%3Cpath%20d%3D'M410%2010%20C330%2090%20360%20150%20280%20190%20S170%20250%20130%20410'%2F%3E%3Cpath%20d%3D'M320%2085%20Q270%2055%20240%2020'%2F%3E%3Cpath%20d%3D'M280%20190%20Q230%20145%20190%20140'%2F%3E%3Cpath%20d%3D'M205%20245%20Q160%20205%20110%20215'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%2523f3b9d0'%20opacity%3D'.8'%3E%3Cg%20transform%3D'translate(240%2020)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(72%2013%20-4)'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(144%208%2011)'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(216%20-8%2011)'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(288%20-13%20-4)'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(190%20140)%20scale(.8)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(110%20215)%20scale(.65)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") !important;
+  background-size:cover,215px 215px !important;
+}
+/* A soft sakura branch in the page margins, visible without blocking controls. */
+.container::after {
+  content:"";
+  position:fixed;
+  z-index:0;
+  pointer-events:none;
+  right:-68px;
+  top:24%;
+  width:245px;
+  height:430px;
+  opacity:.2;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'420'%20viewBox%3D'0%200%20420%20420'%3E%3Cg%20fill%3D'none'%20stroke%3D'%2523d98eae'%20stroke-width%3D'7'%20stroke-linecap%3D'round'%20opacity%3D'.55'%3E%3Cpath%20d%3D'M410%2010%20C330%2090%20360%20150%20280%20190%20S170%20250%20130%20410'%2F%3E%3Cpath%20d%3D'M320%2085%20Q270%2055%20240%2020'%2F%3E%3Cpath%20d%3D'M280%20190%20Q230%20145%20190%20140'%2F%3E%3Cpath%20d%3D'M205%20245%20Q160%20205%20110%20215'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%2523f3b9d0'%20opacity%3D'.8'%3E%3Cg%20transform%3D'translate(240%2020)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(72%2013%20-4)'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(144%208%2011)'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(216%20-8%2011)'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(288%20-13%20-4)'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(190%20140)%20scale(.8)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(110%20215)%20scale(.65)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+.tab-content { position:relative; }
+.tab-content > .dashboard-grid { position:relative; z-index:1; }
+.sheet-card::after {
+  right:-22px; top:auto; bottom:-28px;
+  width:155px; height:155px; opacity:.23;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'420'%20viewBox%3D'0%200%20420%20420'%3E%3Cg%20fill%3D'none'%20stroke%3D'%2523d98eae'%20stroke-width%3D'7'%20stroke-linecap%3D'round'%20opacity%3D'.55'%3E%3Cpath%20d%3D'M410%2010%20C330%2090%20360%20150%20280%20190%20S170%20250%20130%20410'%2F%3E%3Cpath%20d%3D'M320%2085%20Q270%2055%20240%2020'%2F%3E%3Cpath%20d%3D'M280%20190%20Q230%20145%20190%20140'%2F%3E%3Cpath%20d%3D'M205%20245%20Q160%20205%20110%20215'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%2523f3b9d0'%20opacity%3D'.8'%3E%3Cg%20transform%3D'translate(240%2020)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(72%2013%20-4)'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(144%208%2011)'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(216%20-8%2011)'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%20transform%3D'rotate(288%20-13%20-4)'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(190%20140)%20scale(.8)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(110%20215)%20scale(.65)'%3E%3Cellipse%20cy%3D'-13'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-8'%20cy%3D'11'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Cellipse%20cx%3D'-13'%20cy%3D'-4'%20rx%3D'9'%20ry%3D'15'%2F%3E%3Ccircle%20r%3D'5'%20fill%3D'%2523ffe8f0'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  transform:none;
+}
+.sheet-card:has(#salahList) {
+  background-image:
+    linear-gradient(180deg,rgba(7,24,31,.58),rgba(7,24,31,.82)),
+    url("https://images.unsplash.com/photo-1723898687273-f3b8b8665daf?auto=format&fit=crop&w=1800&q=85") !important;
+  background-size:cover !important;
+  background-position:center !important;
+}
+.sheet-card:has(#salahList)::after { display:none; }
+body[data-theme="pink"] .sheet-card {
+  background-color:#382b39 !important;
+}
+body[data-theme="lavender"] .sheet-card {
+  background-color:#302b43 !important;
+}
+body[data-theme="matcha"] .sheet-card {
+  background-color:#263d39 !important;
+}
+body[data-theme="dark"] .sheet-card {
+  background-color:#183740 !important;
+}
+.theme-row button.active {
+  outline:3px solid var(--ui-accent,#75d7d0) !important;
+  outline-offset:2px !important;
+  transform:translateY(-2px);
+}
+@media(max-width:900px) {
+  .container::after { right:-112px; opacity:.11; }
+  .sheet-card { background-size:cover,165px 165px !important; }
+}
