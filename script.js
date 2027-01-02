@@ -3815,8 +3815,20 @@
      32. STARTUP
      ========================================================= */
 
+  function bindAppearanceControls() {
+    document.querySelectorAll("[data-theme-choice]").forEach(button => {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        const theme = button.dataset.themeChoice;
+        if (!theme) return;
+        setTheme(theme);
+      });
+    });
+  }
+
   function initialiseProductive() {
     bindEvents();
+    bindAppearanceControls();
 
     renderEverything();
     initialiseCustomSectionSlots();
