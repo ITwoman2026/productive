@@ -1168,3 +1168,260 @@ body[data-theme="lavender"] .tasbih-card {
 .custom-slot-controls input{min-width:0;margin:0;flex:1}
 .custom-slot-controls button{white-space:nowrap}
 @media(max-width:420px){.custom-slot-controls{flex-wrap:wrap}.custom-slot-controls input,.custom-slot-controls button{width:100%}}
+
+
+/* =========================================================
+   PRODUCTIVE — MIDNIGHT AQUA REDESIGN
+   Visual-only layer: preserves existing feature markup and JS.
+   ========================================================= */
+:root {
+  --pink:#75d7d0;
+  --pink-dark:#48bcb5;
+  --pink-light:#163b43;
+  --pink-pale:#102a32;
+  --cream:#0b171e;
+  --white:#14242d;
+  --text:#e6f1f1;
+  --muted:#9ab4b9;
+  --border:rgba(113,205,201,.19);
+  --shadow:0 12px 32px rgba(0,0,0,.24);
+  --shadow-hover:0 16px 38px rgba(0,0,0,.34);
+  --radius:20px;
+}
+html,body { background:#09151c; color:#e6f1f1; }
+body {
+  padding-bottom:28px;
+  background:
+    radial-gradient(ellipse at 80% 0%,rgba(34,120,125,.18),transparent 42%),
+    linear-gradient(145deg,#09151c,#0d2029 58%,#0a171e);
+  color:var(--text);
+}
+.flower-backdrop { opacity:.07; filter:hue-rotate(145deg); }
+.dashboard-header {
+  max-width:none;
+  padding:28px 38px 16px;
+  margin-left:226px;
+}
+.dashboard-header h1 { color:#a4e6df; font-size:clamp(32px,4vw,45px); }
+.eyebrow { color:#79d5ce; letter-spacing:2.2px; }
+.header-subtitle { color:#9ab4b9; }
+.header-flower {
+  background:#142b34;
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+}
+.date-pill {
+  color:#a9e8e1;
+  background:#142b34;
+  border-color:var(--border);
+}
+.container {
+  width:auto;
+  max-width:1600px;
+  margin:0 34px 0 260px;
+  padding:0 22px;
+}
+.welcome-card {
+  color:#e9f8f6;
+  background:linear-gradient(115deg,rgba(23,77,82,.95),rgba(18,48,58,.95) 60%,rgba(18,38,47,.98));
+  border:1px solid rgba(119,219,209,.24);
+  border-radius:24px;
+  box-shadow:var(--shadow);
+}
+.welcome-card h2 { color:#c4f1eb; }
+.welcome-card p:last-child { color:#a5c8c8; }
+.welcome-card .eyebrow { color:#8ce1d8; }
+.sheet-card {
+  color:#e2eeee;
+  background:linear-gradient(145deg,rgba(22,39,48,.97),rgba(16,31,40,.98));
+  border:1px solid rgba(117,215,208,.16);
+  box-shadow:var(--shadow);
+  border-radius:21px;
+}
+.sheet-card:hover { box-shadow:var(--shadow-hover); }
+.sheet-title { border-bottom-color:rgba(117,215,208,.15); }
+.sheet-title h2,.sheet-card h3 { color:#9ce1d9; }
+.sheet-card p { color:#c2d3d5; }
+.muted-text,.mini-card p,.mini-card div { color:#91abb0; }
+button {
+  color:#d8fbf5;
+  background:linear-gradient(135deg,#205b60,#17444d);
+  border:1px solid rgba(117,215,208,.28);
+  box-shadow:none;
+}
+button:hover { box-shadow:0 7px 18px rgba(43,165,157,.17); }
+input,textarea,select {
+  color:#e5f3f2;
+  background:#0d2029;
+  border-color:rgba(117,215,208,.2);
+}
+input::placeholder,textarea::placeholder { color:#779398; }
+input:focus,textarea:focus,select:focus { border-color:#6bd0c8; box-shadow:0 0 0 3px rgba(107,208,200,.13); }
+label { color:#8edbd3; }
+.mini-card,.water-widget,.pomo-widget,.budget-summary {
+  color:#e4f3f1;
+  background:linear-gradient(145deg,#17333d,#112832);
+  border-color:rgba(117,215,208,.18);
+}
+.mini-card h3,.budget-summary h2,#waterCount,#pomoDisplay { color:#9ce4dc; }
+.progress-track { background:#203c45; }
+#salahList > label,#salahList .planner-list-item {
+  color:#e7f3f2;
+  background:rgba(9,28,35,.84);
+  border-color:rgba(129,221,211,.25);
+}
+#salahList label span:last-child { color:#a3e7df; }
+#salahList input[type="checkbox"],.check-row input { accent-color:#6dd1c8; }
+.tasbih-card {
+  background:linear-gradient(145deg,#153d43,#102a34 65%,#14242d);
+  border-color:rgba(117,215,208,.25);
+  box-shadow:var(--shadow);
+}
+.tasbih-ring {
+  background:#102a32;
+  border-color:#367f7d;
+  box-shadow:0 0 0 7px rgba(133,221,211,.08),0 9px 25px rgba(0,0,0,.25),inset 0 3px 12px rgba(117,215,208,.08);
+}
+.tasbih-ring span,.arbain-title,#arbainTitle { color:#9ce4dc; }
+.tasbih-ring small,#dhikrMessage { color:#9ab9ba; }
+.tasbih-count-button { background:linear-gradient(135deg,#319b98,#226d73); color:#fff; }
+#starGoalsList > *,#timetableList > *,#mealSlotsList > *,#gratitudeList > *,
+#reminderList > *,#salahList > *,#sadaqahList > *,#duaList > *,
+#deenGoalsList > *,#fastList > *,#workoutList > *,#checkinList > *,
+#skinList > *,#habitList > *,#weekGrid > *,#txList > * {
+  color:#d9e9e9;
+  background:#102630;
+  border-color:rgba(117,215,208,.16);
+}
+.bottom-nav {
+  position:fixed;
+  left:18px;
+  top:18px;
+  bottom:18px;
+  transform:none;
+  width:198px;
+  max-width:198px;
+  padding:16px 10px;
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:stretch;
+  gap:6px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  background:rgba(13,29,37,.97);
+  border:1px solid rgba(117,215,208,.17);
+  border-radius:22px;
+  box-shadow:0 15px 40px rgba(0,0,0,.3);
+}
+.bottom-nav::before {
+  content:"PRODUCTIVE";
+  display:block;
+  padding:12px 12px 18px;
+  color:#a8e8e0;
+  font:700 13px 'DM Sans',sans-serif;
+  letter-spacing:2.3px;
+}
+.bottom-nav button {
+  flex:0 0 auto;
+  width:100%;
+  min-width:0;
+  flex-direction:row;
+  justify-content:flex-start;
+  gap:13px;
+  padding:12px 13px;
+  border:1px solid transparent;
+  border-radius:13px;
+  color:#a6bdc0;
+  font-size:17px;
+  text-align:left;
+}
+.bottom-nav button span { font-size:12px; font-weight:600; }
+.bottom-nav button:hover,.bottom-nav button.active {
+  color:#c5f5ef;
+  background:linear-gradient(90deg,rgba(57,150,147,.24),rgba(57,150,147,.08));
+  border-color:rgba(117,215,208,.17);
+}
+.legal-footer { margin-left:220px; color:#91abb0; }
+.legal-footer a { color:#8edbd3; }
+.arbain-card,.hadith-card,#arbainHadithCard {
+  background:linear-gradient(145deg,#17343d,#102630);
+  border-color:rgba(117,215,208,.2);
+  color:#e1eeee;
+}
+.arbain-arabic,.hadith-arabic,#arbainArabic {
+  color:#d8f3ee;
+  background:#0d252e;
+  border-color:rgba(117,215,208,.2);
+}
+.arbain-translation,.hadith-translation,#arbainTranslation {
+  color:#dcebea;
+  background:#132c35;
+  border-left-color:#62c8c0;
+}
+.arbain-reference,.hadith-reference,#arbainReference { color:#9ab4b9; }
+.arbain-bookmark,.arbain-favourite { color:#b8eee7; background:#173e45; border-color:rgba(117,215,208,.2); }
+.arbain-notes,#arbainNotes { color:#e5f3f2; background:#0d2029; border-color:rgba(117,215,208,.2); }
+.custom-slots { background:rgba(10,31,39,.72); border-color:rgba(117,215,208,.24); }
+.custom-slots h3 { color:#9ce1d9; }
+.custom-slot-item { color:#d9e9e9; background:#102630; border-color:rgba(117,215,208,.16); }
+.custom-slot-empty { color:#91abb0; }
+body[data-theme="matcha"],body[data-theme="lavender"] {
+  --pink:#75d7d0; --pink-dark:#48bcb5; --pink-light:#163b43;
+  --pink-pale:#102a32; --border:rgba(113,205,201,.19);
+  --text:#e6f1f1; --muted:#9ab4b9;
+}
+body[data-theme="matcha"] .welcome-card,body[data-theme="lavender"] .welcome-card {
+  background:linear-gradient(115deg,rgba(23,77,82,.95),rgba(18,48,58,.95) 60%,rgba(18,38,47,.98));
+}
+body[data-theme="matcha"] .tasbih-card,body[data-theme="lavender"] .tasbih-card {
+  background:linear-gradient(145deg,#153d43,#102a34 65%,#14242d);
+  border-color:rgba(117,215,208,.25);
+}
+.sheet-card:has(#salahList) {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:#102a32;
+}
+.sheet-card:has(#salahList)::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(7,24,31,.68),rgba(7,24,31,.88)),
+    url("https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1200&q=85") center 42%/cover no-repeat;
+  opacity:.92;
+}
+.sheet-card:has(#salahList) .sheet-title h2,
+.sheet-card:has(#salahList) p { color:#e1f8f4; }
+.sheet-card:has(#salahList) #salahList > label { background:rgba(8,31,38,.75); }
+@media(max-width:900px) {
+  .dashboard-header { margin-left:0; padding:22px 20px 12px; }
+  .container { margin:0 auto; padding:0 18px; }
+  .bottom-nav {
+    left:50%; top:auto; bottom:8px; transform:translateX(-50%);
+    width:calc(100% - 14px); max-width:calc(100% - 14px);
+    height:auto; max-height:78px; padding:6px 4px;
+    flex-direction:row; align-items:center; justify-content:flex-start;
+    gap:4px; overflow-x:auto; overflow-y:hidden;
+    border-radius:19px;
+  }
+  .bottom-nav::before { display:none; }
+  .bottom-nav button {
+    flex:1 0 58px; width:auto; min-width:58px;
+    flex-direction:column; justify-content:center; gap:3px;
+    padding:8px 3px; font-size:16px; text-align:center;
+  }
+  .bottom-nav button span { font-size:9px; }
+  .legal-footer { margin-left:0; }
+  body { padding-bottom:100px; }
+}
+@media(max-width:700px) {
+  .dashboard-header { padding:22px 16px 12px; }
+  .container { padding:0 14px; }
+  .sheet-card { padding:18px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
