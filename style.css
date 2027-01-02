@@ -1469,3 +1469,44 @@ button {
   border:1px solid var(--ui-line)!important;
   box-shadow:0 0 0 2px rgba(255,255,255,.025)!important;
 }
+
+/* User-selectable dark mode palette */
+body[data-theme="dark"] {
+  --ui-accent:#75d7d0;
+  --ui-accent-strong:#48bcb5;
+  --ui-soft:rgba(71,170,164,.18);
+  --ui-line:rgba(117,215,208,.32);
+  --ui-button-a:#205b60;
+  --ui-button-b:#17444d;
+  --ui-heading:#9ce1d9;
+  color:#e6f1f1;
+  background:
+    radial-gradient(ellipse at 80% 0%,rgba(34,120,125,.18),transparent 42%),
+    linear-gradient(145deg,#09151c,#0d2029 58%,#0a171e);
+}
+body[data-theme="dark"] .welcome-card {
+  background:linear-gradient(115deg,rgba(23,77,82,.95),rgba(18,48,58,.95) 60%,rgba(18,38,47,.98));
+}
+body[data-theme="dark"] .sheet-card {
+  color:#e2eeee;
+  background:linear-gradient(145deg,rgba(22,39,48,.97),rgba(16,31,40,.98));
+  border-color:rgba(117,215,208,.16);
+}
+body[data-theme="dark"] .mini-card,
+body[data-theme="dark"] .water-widget,
+body[data-theme="dark"] .pomo-widget,
+body[data-theme="dark"] .budget-summary {
+  color:#e4f3f1;
+  background:linear-gradient(145deg,#17333d,#112832);
+  border-color:rgba(117,215,208,.18);
+}
+body[data-theme="dark"] input,
+body[data-theme="dark"] textarea,
+body[data-theme="dark"] select {
+  color:#e5f3f2;
+  background:#0d2029;
+  border-color:rgba(117,215,208,.2);
+}
+body[data-theme="dark"] [data-theme-choice="dark"] {
+  color:#9ce1d9;
+}
